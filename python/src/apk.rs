@@ -126,7 +126,7 @@ apk_methods! {
     collect {
         get_permissions() -> HashSet<&str>;
         get_permissions_sdk23() -> HashSet<&str>;
-        get_libraries() -> HashSet<&str>;
+        get_libraries() -> Vec<&str>;
         get_native_libraries() -> HashSet<&str>;
         get_features() -> HashSet<&str>;
         // a list, not a set: the order of the manifest is kept

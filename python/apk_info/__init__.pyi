@@ -641,7 +641,7 @@ class APK:
             The maximum SDK version as a string, or None if not specified
         """
 
-    def get_libraries(self) -> set[str]:
+    def get_libraries(self) -> list[str]:
         """
         Retrieves all libraries declared by `<uses-library android:name="...">`.
 
@@ -649,8 +649,8 @@ class APK:
 
         Returns
         -------
-        set[str]
-            A set of library names
+        list[str]
+            Library names in manifest declaration order
         """
 
     def get_native_libraries(self) -> set[str]:

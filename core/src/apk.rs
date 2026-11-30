@@ -868,7 +868,8 @@ impl Apk {
             .get_attribute_value("uses-sdk", "maxSdkVersion", self.arsc.as_ref())
     }
 
-    /// Retrieves all libraries declared by `<uses-library android:name="...">`.
+    /// Retrieves all libraries declared by `<uses-library android:name="...">`
+    /// in manifest declaration order.
     ///
     /// See: <https://developer.android.com/guide/topics/manifest/uses-library-element>
     #[inline]
