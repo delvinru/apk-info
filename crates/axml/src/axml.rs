@@ -238,10 +238,15 @@ impl AXML {
                             None
                         };
 
-                        let value_str = attrs_manifest::get_attr_value(
-                            attribute_name,
-                            &attribute.typed_value.data,
-                        )
+                        let value_str = match attribute.typed_value.data_type {
+                            ResourceValueType::Dec | ResourceValueType::Hex => {
+                                attrs_manifest::get_attr_value(
+                                    attribute_name,
+                                    &attribute.typed_value.data,
+                                )
+                            }
+                            _ => None,
+                        }
                         .unwrap_or_else(|| {
                             Cow::Owned(attribute.typed_value.to_string(string_pool, arsc))
                         });
@@ -577,6 +582,68 @@ mod tests {
         push_u32(&mut doc, 8 + body.len() as u32);
         doc.extend_from_slice(&body);
         doc
+    }
+
+    #[test]
+    fn string_enum_attribute_keeps_its_string_value() {
+        let doc = document(
+            &["manifest", "activity", "launchMode", "singleTask"],
+            &[
+                start(0, &[]),
+                start(1, &[(NONE, 2, STRING, 3)]),
+                end(1),
+                end(0),
+            ],
+        );
+        let axml = AXML::new(&mut &doc[..], None).unwrap();
+
+        assert_eq!(
+            axml.get_attribute_value("activity", "launchMode", None)
+                .as_deref(),
+            Some("singleTask")
+        );
+    }
+
+    #[test]
+    fn reference_enum_attribute_keeps_its_resource_id() {
+        let doc = document(
+            &["manifest", "activity", "launchMode"],
+            &[
+                start(0, &[]),
+                start(1, &[(NONE, 2, REFERENCE, 0x7f01_0001)]),
+                end(1),
+                end(0),
+            ],
+        );
+        let axml = AXML::new(&mut &doc[..], None).unwrap();
+
+        assert_eq!(
+            axml.get_attribute_value("activity", "launchMode", None)
+                .as_deref(),
+            Some("@7f010001")
+        );
+    }
+
+    #[test]
+    fn integer_enum_attributes_are_decoded() {
+        for data_type in [0x10, 0x11] {
+            let doc = document(
+                &["manifest", "activity", "launchMode"],
+                &[
+                    start(0, &[]),
+                    start(1, &[(NONE, 2, data_type, 2)]),
+                    end(1),
+                    end(0),
+                ],
+            );
+            let axml = AXML::new(&mut &doc[..], None).unwrap();
+
+            assert_eq!(
+                axml.get_attribute_value("activity", "launchMode", None)
+                    .as_deref(),
+                Some("singleTask")
+            );
+        }
     }
 
     #[test]

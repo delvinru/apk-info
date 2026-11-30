@@ -47,12 +47,17 @@ pub fn get_attr_value<'a>(name: &'a str, value: &'a u32) -> Option<Cow<'a, str>>
                 })
                 .collect();
 
-            if parts.is_empty() {
-                None
-            } else if parts.len() == 1 {
-                Some(Cow::Borrowed(parts[0]))
-            } else {
-                Some(Cow::Owned(parts.join("|")))
+            match parts.as_slice() {
+                [] => None,
+                [part] if attribute_value == 0 => Some(Cow::Borrowed(*part)),
+                _ => {
+                    let decoded = parts.join("|");
+                    Some(Cow::Owned(if attribute_value == 0 {
+                        decoded
+                    } else {
+                        format!("{decoded}|0x{attribute_value:08x}")
+                    }))
+                }
             }
         }
     }
@@ -61,6 +66,27 @@ pub fn get_attr_value<'a>(name: &'a str, value: &'a u32) -> Option<Cow<'a, str>>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flags_keep_unknown_bits_alongside_known_names() {
+        assert_eq!(
+            get_attr_value("foregroundServiceType", &0x8000_0001).as_deref(),
+            Some("dataSync|0x80000000")
+        );
+    }
+
+    #[test]
+    fn multiple_flags_keep_unknown_bits() {
+        assert_eq!(
+            get_attr_value("foregroundServiceType", &0x8000_0003).as_deref(),
+            Some("mediaPlayback|dataSync|0x80000000")
+        );
+    }
+
+    #[test]
+    fn entirely_unknown_flags_use_the_typed_value_fallback() {
+        assert_eq!(get_attr_value("foregroundServiceType", &0x8000_0000), None);
+    }
 
     #[test]
     fn test_attr_value_1() {
