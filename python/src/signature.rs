@@ -91,6 +91,9 @@ pub(crate) enum Signature {
     GooglePlayFrosting {},
     VasDollyV2 { value: String },
     ByteDance { value: String },
+    TencentPlayerNetwork { value: String },
+    ByteDanceChannel { value: String },
+    Pinduoduo { value: String },
 }
 
 impl From<ZipSignature> for Signature {
@@ -126,6 +129,9 @@ impl From<ZipSignature> for Signature {
             ZipSignature::GooglePlayFrosting => Self::GooglePlayFrosting {},
             ZipSignature::VasDollyV2(value) => Self::VasDollyV2 { value },
             ZipSignature::ByteDance(value) => Self::ByteDance { value },
+            ZipSignature::TencentPlayerNetwork(value) => Self::TencentPlayerNetwork { value },
+            ZipSignature::ByteDanceChannel(value) => Self::ByteDanceChannel { value },
+            ZipSignature::Pinduoduo(value) => Self::Pinduoduo { value },
         }
     }
 }
@@ -155,6 +161,15 @@ impl Signature {
             Self::GooglePlayFrosting {} => "Signature.GooglePlayFrosting()".to_owned(),
             Self::VasDollyV2 { value } => format!("Signature.VasDollyV2(value='{value}')"),
             Self::ByteDance { value } => format!("Signature.ByteDance(value='{value}')"),
+            Self::TencentPlayerNetwork { value } => {
+                format!("Signature.TencentPlayerNetwork(value={value:?})")
+            }
+            Self::ByteDanceChannel { value } => {
+                format!("Signature.ByteDanceChannel(value={value:?})")
+            }
+            Self::Pinduoduo { value } => {
+                format!("Signature.Pinduoduo(value={value:?})")
+            }
         }
     }
 }

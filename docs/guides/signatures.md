@@ -54,6 +54,9 @@ Google Play Frosting block present
 | channel | `ApkChannelBlock` | [Walle](https://github.com/Meituan-Dianping/walle) channel string, often JSON |
 | channel | `VasDollyV2` | [VasDolly](https://github.com/Tencent/VasDolly) channel string |
 | channel | `ByteDance` | ByteDance build config (Toutiao), usually JSON, returned as is |
+| channel | `TencentPlayerNetwork` | Player Network metadata (`0x71717874`), such as `channelId=1001` or `adjustTrackerToken=…` |
+| channel | `ByteDanceChannel` | ByteDance distribution metadata (`0x99666666`), usually JSON |
+| channel | `Pinduoduo` | Pinduoduo distribution metadata (`0x19036547`), usually JSON with `channel` and `time` |
 | channel | `PackerNextGenV2` | raw [Packer-NG](https://github.com/mcxiaoke/packer-ng-plugin) payload |
 | Play Frosting | `GooglePlayFrosting` | presence of Google Play's metadata block only |
 

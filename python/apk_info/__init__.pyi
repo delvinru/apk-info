@@ -1112,6 +1112,24 @@ class Signature:
 
         value: str
 
+    @dataclass
+    class TencentPlayerNetwork:
+        """Tencent Player Network text such as `channelId=1001`."""
+
+        value: str
+
+    @dataclass
+    class ByteDanceChannel:
+        """ByteDance distribution metadata, usually JSON with a channel and build information."""
+
+        value: str
+
+    @dataclass
+    class Pinduoduo:
+        """Pinduoduo distribution metadata, usually JSON with `channel` and `time`."""
+
+        value: str
+
 type SignatureType = (
     Signature.ApkChannelBlock
     | Signature.GooglePlayFrosting
@@ -1125,6 +1143,9 @@ type SignatureType = (
     | Signature.V32
     | Signature.VasDollyV2
     | Signature.ByteDance
+    | Signature.TencentPlayerNetwork
+    | Signature.ByteDanceChannel
+    | Signature.Pinduoduo
 )
 """
 Represents all available signatures

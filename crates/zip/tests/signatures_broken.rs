@@ -511,6 +511,47 @@ fn bytedance_blocks_are_recognized() {
     );
 }
 
+#[test]
+fn distribution_metadata_skips_tencent_padding() {
+    let mut tencent = b"\xfa\x96\x14\x00channelId=10035072\r\n".to_vec();
+    tencent.resize(4084, 0);
+    let bytedance = r#"{"meta_umeng_channel":"tengxun","release_build":"cd4388a"}"#;
+    let pinduoduo = r#"{"channel":"vivo","time":"1796008046.2"}"#;
+    let pairs = [
+        (ZipEntry::TENCENT_PLAYER_NETWORK_BLOCK_ID, tencent),
+        (
+            ZipEntry::BYTEDANCE_CHANNEL_BLOCK_ID,
+            bytedance.as_bytes().to_vec(),
+        ),
+        (ZipEntry::PINDUODUO_BLOCK_ID, pinduoduo.as_bytes().to_vec()),
+    ];
+    let zip = ZipEntry::new(zip_with_signing_block(&pairs)).unwrap();
+    assert_eq!(
+        zip.get_signatures_other().unwrap(),
+        [
+            Signature::TencentPlayerNetwork("channelId=10035072".to_owned()),
+            Signature::ByteDanceChannel(bytedance.to_owned()),
+            Signature::Pinduoduo(pinduoduo.to_owned()),
+        ]
+    );
+}
+
+#[test]
+fn tencent_text_length_is_limited_to_its_pair() {
+    let pairs = [
+        (
+            ZipEntry::TENCENT_PLAYER_NETWORK_BLOCK_ID,
+            b"\xfa\x96\x14\x00short".to_vec(),
+        ),
+        (ZipEntry::BYTEDANCE_CHANNEL_BLOCK_ID, b"{}".to_vec()),
+    ];
+    let zip = ZipEntry::new(zip_with_signing_block(&pairs)).unwrap();
+    assert_eq!(
+        zip.get_signatures_other().unwrap(),
+        [Signature::ByteDanceChannel("{}".to_owned())]
+    );
+}
+
 /// A pair whose declared size runs past the end of the block (Toutiao 10.1.2
 /// from APKPure has such a block): the pairs before it are still reported,
 /// the walk stops there like on Android.

@@ -15,7 +15,7 @@ use md5::{Digest, Md5};
 use memchr::memmem;
 use sha1::Sha1;
 use sha2::Sha256;
-use winnow::binary::{le_u32, le_u64, length_take};
+use winnow::binary::{le_u16, le_u32, le_u64, length_take};
 use winnow::combinator::repeat;
 use winnow::error::ContextError;
 use winnow::prelude::*;
@@ -1082,6 +1082,17 @@ impl ZipEntry {
     /// See: <https://edgeone.ai/document/58005>
     pub const VASDOLLY_V2: u32 = 0x881155ff;
 
+    /// Tencent Player Network metadata such as a channel ID or Adjust tracker token.
+    ///
+    /// See: <https://docs.playernetwork.intlgame.com/docs/Analytics/Telemetry/Adjust/>
+    pub const TENCENT_PLAYER_NETWORK_BLOCK_ID: u32 = 0x71717874;
+
+    /// ByteDance distribution metadata observed in Luna and Lark.
+    pub const BYTEDANCE_CHANNEL_BLOCK_ID: u32 = 0x99666666;
+
+    /// Distribution metadata observed in Pinduoduo (`com.xunmeng.pinduoduo`).
+    pub const PINDUODUO_BLOCK_ID: u32 = 0x19036547;
+
     /// Extracts information from a v1 (APK-style) signature in the ZIP archive.
     ///
     /// Follows apksig `V1SchemeVerifier`: every `META-INF/*.RSA`, `*.DSA` or
@@ -1699,6 +1710,31 @@ impl ZipEntry {
                 Self::BYTEDANCE_BLOCK_ID => {
                     let data = take(size.saturating_sub(4) as usize).parse_next(input)?;
                     Ok(Signature::ByteDance(
+                        String::from_utf8_lossy(data).trim().to_owned(),
+                    ))
+                }
+                Self::TENCENT_PLAYER_NETWORK_BLOCK_ID => {
+                    let data = take(size.saturating_sub(4) as usize).parse_next(input)?;
+                    let mut data = data
+                        .strip_prefix(&[0xfa, 0x96])
+                        .ok_or_else(ContextError::new)?;
+                    // The declared text length excludes the zero padding present in some APKs.
+                    let text = length_take(le_u16).parse_next(&mut data)?;
+                    Ok(Signature::TencentPlayerNetwork(
+                        String::from_utf8_lossy(text)
+                            .trim_end_matches(['\r', '\n'])
+                            .to_owned(),
+                    ))
+                }
+                Self::BYTEDANCE_CHANNEL_BLOCK_ID => {
+                    let data = take(size.saturating_sub(4) as usize).parse_next(input)?;
+                    Ok(Signature::ByteDanceChannel(
+                        String::from_utf8_lossy(data).trim().to_owned(),
+                    ))
+                }
+                Self::PINDUODUO_BLOCK_ID => {
+                    let data = take(size.saturating_sub(4) as usize).parse_next(input)?;
+                    Ok(Signature::Pinduoduo(
                         String::from_utf8_lossy(data).trim().to_owned(),
                     ))
                 }

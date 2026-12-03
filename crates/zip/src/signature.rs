@@ -82,6 +82,18 @@ pub enum Signature {
     /// Usually a JSON object with feature flags, returned as is.
     #[serde(rename = "bytedance")]
     ByteDance(String),
+
+    /// Tencent Player Network text such as `channelId=1001`.
+    #[serde(rename = "tencent_player_network")]
+    TencentPlayerNetwork(String),
+
+    /// ByteDance distribution metadata, usually JSON with a channel and build information.
+    #[serde(rename = "bytedance_channel")]
+    ByteDanceChannel(String),
+
+    /// Pinduoduo distribution metadata, usually JSON with `channel` and `time`.
+    #[serde(rename = "pinduoduo")]
+    Pinduoduo(String),
 }
 
 impl Signature {
@@ -113,6 +125,9 @@ impl Signature {
             Signature::GooglePlayFrosting => "Google Play Frosting".to_owned(),
             Signature::VasDollyV2(_) => "v2-VasDolly".to_owned(),
             Signature::ByteDance(_) => "ByteDance".to_owned(),
+            Signature::TencentPlayerNetwork(_) => "Tencent Player Network".to_owned(),
+            Signature::ByteDanceChannel(_) => "ByteDance channel".to_owned(),
+            Signature::Pinduoduo(_) => "Pinduoduo".to_owned(),
         }
     }
 }

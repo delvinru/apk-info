@@ -118,6 +118,11 @@ impl<'a> From<&'a Signature> for SignatureRecord<'a> {
             Signature::ApkChannelBlock(value) => ("apk_channel_block", None, Some(value.clone())),
             Signature::VasDollyV2(value) => ("vasdolly_v2", None, Some(value.clone())),
             Signature::ByteDance(value) => ("bytedance", None, Some(value.clone())),
+            Signature::TencentPlayerNetwork(value) => {
+                ("tencent_player_network", None, Some(value.clone()))
+            }
+            Signature::ByteDanceChannel(value) => ("bytedance_channel", None, Some(value.clone())),
+            Signature::Pinduoduo(value) => ("pinduoduo", None, Some(value.clone())),
             Signature::PackerNextGenV2(data) => (
                 "packer_next_gen_v2",
                 None,
@@ -295,7 +300,10 @@ fn print_signatures(signatures: &[Signature]) {
             }
             Signature::ApkChannelBlock(value)
             | Signature::VasDollyV2(value)
-            | Signature::ByteDance(value) => field(2, &signature.name(), value.green()),
+            | Signature::ByteDance(value)
+            | Signature::TencentPlayerNetwork(value)
+            | Signature::ByteDanceChannel(value)
+            | Signature::Pinduoduo(value) => field(2, &signature.name(), value.green()),
             Signature::PackerNextGenV2(data) => {
                 let hex: String = data.iter().map(|b| format!("{b:02x}")).collect();
                 field(2, &signature.name(), hex.green());

@@ -29,21 +29,51 @@ apkstest.apk
 
 ## Features
 
+- [15 signature and metadata types](#apk-signatures-and-signing-blocks), from signing certificates to store channels and build data;
 - A malware-friendly zip reader that reads archives the way Android does, including the `BadPack` technique (great [article](https://unit42.paloaltonetworks.com/apk-badpack-malware-tampered-headers/) about it) and ZIP64;
 - XAPK, APKM and APKS containers, opened through their base APK;
 - A full AXML (Android Binary XML) and ARSC (Android Resource) implementation, robust against garbage chunks;
-- Support for extracting information contained in the `APK Signing Block`:
-  - [APK Signature scheme v1](https://source.android.com/docs/security/features/apksigning);
-  - [APK Signature scheme v2](https://source.android.com/docs/security/features/apksigning/v2);
-  - [APK Signature scheme v3](https://source.android.com/docs/security/features/apksigning/v3);
-  - [APK Signature scheme v3.1](https://source.android.com/docs/security/features/apksigning/v3-1);
-  - [APK Signature scheme v3.2](https://source.android.com/docs/security/features/apksigning/v3-2);
-  - Stamp Block v1 & v2;
-  - Channel blocks: [Walle](https://github.com/Meituan-Dianping/walle), [VasDolly v2](https://github.com/Tencent/VasDolly), [Packer NG v2](https://github.com/mcxiaoke/packer-ng-plugin), ByteDance;
-  - Google Play Frosting (presence only, its structure isn't public);
 - Correct extraction of the MainActivity based on how the Android OS [does it](https://xrefandroid.com/android-16.0.0_r2/xref/frameworks/base/core/java/android/app/ApplicationPackageManager.java#310);
 - Bindings for python 3.11+ with typings - no more `# type: ignore`; parsing releases the GIL, so threads run in parallel;
 - And of course just a fast parser - 🙃
+
+## APK signatures and signing blocks
+
+Use `apk-info show --signatures app.apk` to see which certificates an APK declares and which distribution or build metadata it carries. The CLI and libraries report the blocks separately, so you can see both when an APK stores the same channel under Walle and ByteDance IDs.
+
+| Signature or metadata block | Block ID or location | CLI JSON `scheme` | What you get |
+| --- | --- | --- | --- |
+| [APK Signature Scheme v1](https://source.android.com/docs/security/features/apksigning) | `META-INF/` | `v1` | JAR signing certificates |
+| [APK Signature Scheme v2](https://source.android.com/docs/security/features/apksigning/v2) | `0x7109871a` | `v2` | Signing certificates |
+| [APK Signature Scheme v3](https://source.android.com/docs/security/features/apksigning/v3) | `0xf05368c0` | `v3` | Signing certificates |
+| [APK Signature Scheme v3.1](https://source.android.com/docs/security/features/apksigning/v3-1) | `0x1b93ad61` | `v31` | Signing certificates |
+| [APK Signature Scheme v3.2](https://source.android.com/docs/security/features/apksigning/v3-2) | `0x70e1c89f` | `v32` | Classical and post-quantum signing certificates |
+| Source Stamp v1 | `0x2b09189e` | `stamp_block_v1` | Source stamp certificate |
+| Source Stamp v2 | `0x6dff800d` | `stamp_block_v2` | Source stamp certificate |
+| Google Play Frosting | `0x2146444e` | `google_play_frosting` | Presence of Play distribution metadata |
+| [Walle](https://github.com/Meituan-Dianping/walle) | `0x71777777` | `apk_channel_block` | Channel metadata, often JSON |
+| [VasDolly v2](https://github.com/Tencent/VasDolly) | `0x881155ff` | `vasdolly_v2` | Channel string |
+| [Packer NG v2](https://github.com/mcxiaoke/packer-ng-plugin) | `0x7a786b21` | `packer_next_gen_v2` | Hex-encoded payload |
+| ByteDance build config | `0x71777776` | `bytedance` | Build configuration, often JSON |
+| [Tencent Player Network](https://docs.playernetwork.intlgame.com/docs/Analytics/Telemetry/Adjust/) | `0x71717874` | `tencent_player_network` | `channelId` or `adjustTrackerToken` |
+| [ByteDance channel](https://citizenlab.ca/research/tiktok-vs-douyin-security-privacy-analysis/) | `0x99666666` | `bytedance_channel` | `meta_umeng_channel` and `release_build` |
+| [Pinduoduo](https://s.shouji.qihucdn.com/261202/b28879b422d75884991af7faef6425f2/com.xunmeng.pinduoduo_83400.apk) | `0x19036547` | `pinduoduo` | `channel` and `time` |
+
+The Tencent format is documented; ByteDance and Pinduoduo metadata were identified from APK samples.
+
+Padding (`0x42726577`, `0x71777775`, `0xff3b5998`) and encrypted Gradle dependency metadata (`0x504b4453`) are recognized and skipped.
+
+Add `--json` to filter or script against the extracted blocks. This example selects the distribution metadata from a Pinduoduo APK.
+
+```console
+$ apk-info show --signatures --json pinduoduo.apk | jq '.signatures[] | select(.scheme == "pinduoduo")'
+{
+  "scheme": "pinduoduo",
+  "value": "{\"channel\":\"vivo\",\"time\":\"1796008046.2\"}"
+}
+```
+
+For certificate fields, Rust and Python examples, and the difference between inspection and verification, see the [signatures guide](docs/guides/signatures.md).
 
 ## Getting started
 
@@ -131,8 +161,15 @@ for signature in signatures:
         case Signature.V1() | Signature.V2() | Signature.V3() | Signature.V31() | Signature.V32():
             for cert in signature.certificates:
                 print(f"{cert.subject=} {cert.issuer=} {cert.valid_from=} {cert.valid_until=}")
-        case Signature.ApkChannelBlock() | Signature.VasDollyV2() | Signature.ByteDance():
-            print(f"got channel block: {signature.value}")
+        case (
+            Signature.ApkChannelBlock()
+            | Signature.VasDollyV2()
+            | Signature.ByteDance()
+            | Signature.TencentPlayerNetwork()
+            | Signature.ByteDanceChannel()
+            | Signature.Pinduoduo()
+        ):
+            print(f"signing block metadata: {signature.value}")
         case _:
             print(f"oh, cool, library added some new feature - {signature}")
 
