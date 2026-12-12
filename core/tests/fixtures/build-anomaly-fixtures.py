@@ -381,6 +381,14 @@ def manifest_fixtures(files):
             + b"\0" * 32
         ))
 
+    def inflated(m):
+        # a garbage chunk that makes the manifest megabytes larger than any
+        # build tool produces
+        m.nodes.insert(0, bytearray(
+            struct.pack("<HHI", 0xFF00, 0x10, 16 + (9 << 20))
+            + b"\0" * (8 + (9 << 20))
+        ))
+
     def unclosed(m):
         # drop the end of `<category>`: `</intent-filter>` then closes it
         [category] = m.elements("category")
@@ -400,6 +408,7 @@ def manifest_fixtures(files):
     yield "manifest-non-xml-chunk.apk", with_manifest(non_xml_chunk)
     yield "manifest-map-position-chunk.apk", with_manifest(map_position_chunk)
     yield "manifest-unknown-xml-chunk.apk", with_manifest(unknown_xml_chunk)
+    yield "manifest-inflated.apk", with_manifest(inflated)
     yield "manifest-unclosed-elements.apk", with_manifest(unclosed)
     yield "manifest-truncated.apk", with_manifest(truncated)
 

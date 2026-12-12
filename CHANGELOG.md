@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Read Tencent Player Network, ByteDance distribution, and Pinduoduo metadata from the APK Signing Block.
+- `manifest_inflated` anomaly: an `AndroidManifest.xml` larger than any build tool produces (protectors inflate them to 50+ MB) is rated tampered.
 
 ### Fixed
 

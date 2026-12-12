@@ -169,7 +169,8 @@ fn res_severity(anomaly: &ResAnomaly) -> Severity {
         | ResAnomaly::ElementTrailingBytes { .. }
         | ResAnomaly::InvalidElementName { .. }
         | ResAnomaly::PackageHeaderSize { .. }
-        | ResAnomaly::TypeEntriesOutOfBounds { .. } => Severity::Tampered,
+        | ResAnomaly::TypeEntriesOutOfBounds { .. }
+        | ResAnomaly::ManifestInflated => Severity::Tampered,
 
         // a decoy name, see `is_decoy_name`
         ResAnomaly::InvalidAttributeName { .. }

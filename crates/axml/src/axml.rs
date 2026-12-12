@@ -17,6 +17,9 @@ use crate::structs::{
 
 /// Default android namespace
 pub const ANDROID_NAMESPACE: &str = "http://schemas.android.com/apk/res/android";
+/// A manifest this large is inflated on purpose: the biggest real ones stay
+/// in the hundreds of kilobytes.
+const INFLATED_SIZE: usize = 8 << 20;
 
 /// Name given to an element whose name can't be read or written as XML.
 ///
@@ -92,6 +95,10 @@ impl AXML {
         let (root, reference_ids) =
             Self::get_xml_tree(&mut input, arsc, &string_pool, &xml_resource)
                 .ok_or(AXMLError::MissingRoot)?;
+
+        if bytes.len() >= INFLATED_SIZE {
+            input.state.push(ResAnomaly::ManifestInflated);
+        }
 
         *bytes = input.input;
 
@@ -843,6 +850,40 @@ mod tests {
             ),
             "found: {:?}",
             axml.anomalies()
+        );
+    }
+
+    /// A manifest inflated far beyond what any build tool produces is
+    /// reported; a normal one is not.
+    #[test]
+    fn inflated_manifest_is_reported() {
+        fn document_with(garbage: usize) -> Vec<u8> {
+            let nodes = simple_nodes();
+            let mut body = string_pool(&["manifest"]);
+            body.extend(chunk(0x0180, 8, 8, &[])); // empty resource map
+            let garbage = vec![0u8; garbage];
+            body.extend(chunk(0xFF00, 0x10, (8 + garbage.len()) as u32, &garbage));
+            for node in &nodes {
+                body.extend(node);
+            }
+            wrap(body)
+        }
+
+        let normal = AXML::new(&mut &document_with(24)[..], None).unwrap();
+        assert!(
+            !normal
+                .anomalies()
+                .iter()
+                .any(|a| matches!(a, ResAnomaly::ManifestInflated))
+        );
+
+        let inflated = AXML::new(&mut &document_with(8 << 20)[..], None).unwrap();
+        assert_eq!(inflated.root.name(), "manifest");
+        assert!(
+            inflated
+                .anomalies()
+                .iter()
+                .any(|a| matches!(a, ResAnomaly::ManifestInflated))
         );
     }
 

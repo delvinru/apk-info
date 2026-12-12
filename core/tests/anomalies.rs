@@ -114,6 +114,16 @@ fn manifest_tampering_is_reported() {
     // manifest must still parse
     let apk = Apk::new(fixture("manifest-map-position-chunk.apk")).unwrap();
     assert_eq!(apk.get_main_activity(), Some(".MainActivity"));
+
+    // a manifest inflated far beyond what any build tool produces
+    check(
+        "manifest-inflated.apk",
+        &["non_xml_chunk", "manifest_inflated"],
+        true,
+    );
+
+    let apk = Apk::new(fixture("manifest-inflated.apk")).unwrap();
+    assert_eq!(apk.get_main_activity(), Some(".MainActivity"));
 }
 
 #[test]

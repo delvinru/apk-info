@@ -26,7 +26,7 @@ pub(crate) fn input(bytes: &[u8]) -> Input<'_> {
 pub const MAX_PER_KIND: usize = 16;
 
 /// Number of [`ResAnomaly`] kinds.
-const KINDS: usize = 18;
+const KINDS: usize = 19;
 
 /// Collects anomalies, keeping the first [`MAX_PER_KIND`] of each kind.
 #[derive(Debug, Default)]
@@ -112,6 +112,10 @@ pub enum ResAnomaly {
 
     /// A second type chunk with the same id and configuration, skipped.
     DuplicateTypeChunk { type_id: u8 },
+
+    /// A manifest inflated far beyond what any build tool produces, usually
+    /// with garbage chunks to slow parsers down.
+    ManifestInflated,
 }
 
 impl ResAnomaly {
@@ -136,6 +140,7 @@ impl ResAnomaly {
             ResAnomaly::PackageHeaderSize { .. } => 15,
             ResAnomaly::TypeEntriesOutOfBounds { .. } => 16,
             ResAnomaly::DuplicateTypeChunk { .. } => 17,
+            ResAnomaly::ManifestInflated => 18,
         }
     }
 
@@ -160,6 +165,7 @@ impl ResAnomaly {
             ResAnomaly::PackageHeaderSize { .. } => "package_header_size",
             ResAnomaly::TypeEntriesOutOfBounds { .. } => "type_entries_out_of_bounds",
             ResAnomaly::DuplicateTypeChunk { .. } => "duplicate_type_chunk",
+            ResAnomaly::ManifestInflated => "manifest_inflated",
         }
     }
 }
@@ -223,6 +229,9 @@ impl fmt::Display for ResAnomaly {
             ),
             ResAnomaly::DuplicateTypeChunk { type_id } => {
                 write!(f, "duplicate chunk of type {type_id:#04x}")
+            }
+            ResAnomaly::ManifestInflated => {
+                write!(f, "inflated far beyond what any build tool produces")
             }
         }
     }
