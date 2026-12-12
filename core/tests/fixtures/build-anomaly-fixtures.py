@@ -355,6 +355,30 @@ def manifest_fixtures(files):
         for _ in range(3):
             m.nodes.insert(0, bytearray(struct.pack("<HHI", 0xFF00, 0x10, 16) + b"\0" * 8))
 
+    def map_position_chunk(m):
+        # a string pool typed chunk with a 28 byte header where the resource
+        # map belongs: read as a map it stops 20 bytes short of its end and
+        # the leftover bytes are read as a chunk header
+        nodes_len = sum(len(n) for n in m.nodes)
+        m.resource_map = bytearray(
+            struct.pack("<HHI", 0x0001, 28, 48)
+            + b"\0" * 20
+            + struct.pack("<HHI", 0x0002, 0, 8 + 12 + nodes_len)
+            + b"\0" * 12
+        )
+
+    def unknown_xml_chunk(m):
+        # a chunk of the last reserved xml type (aapt2: "Unknown XML block:
+        # header type 383"): skipped by its declared size, its body must not
+        # be read as the next chunk header
+        nodes_len = sum(len(n) for n in m.nodes)
+        m.nodes.insert(0, bytearray(
+            struct.pack("<HHI", 0x017F, 0x10, 56)
+            + b"\0" * 8
+            + struct.pack("<HHI", 0x0002, 0, 8 + 32 + nodes_len)
+            + b"\0" * 32
+        ))
+
     def unclosed(m):
         # drop the end of `<category>`: `</intent-filter>` then closes it
         [category] = m.elements("category")
@@ -372,6 +396,8 @@ def manifest_fixtures(files):
     yield "manifest-element-trailing-bytes.apk", with_manifest(trailing_bytes)
     yield "manifest-xml-node-header-size.apk", with_manifest(node_header_size)
     yield "manifest-non-xml-chunk.apk", with_manifest(non_xml_chunk)
+    yield "manifest-map-position-chunk.apk", with_manifest(map_position_chunk)
+    yield "manifest-unknown-xml-chunk.apk", with_manifest(unknown_xml_chunk)
     yield "manifest-unclosed-elements.apk", with_manifest(unclosed)
     yield "manifest-truncated.apk", with_manifest(truncated)
 

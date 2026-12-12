@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Read Tencent Player Network, ByteDance distribution, and Pinduoduo metadata from the APK Signing Block.
 
+### Fixed
+
+- Manifests with a non-resource-map chunk right after the string pool (a duplicate string pool is a common protector trick) failed with "missing root node in XML tree" while aapt2 parsed them: the resource map is now optional and type-checked, as in aapt2, and a chunk of the reserved type 0x017f is skipped by its declared size instead of leaving the parser inside its body.
+
 ## [1.1.1] - 2026-11-05
 
 ### Added

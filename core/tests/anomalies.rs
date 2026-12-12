@@ -104,13 +104,26 @@ fn manifest_tampering_is_reported() {
         ),
         // three garbage chunks in a row are one anomaly
         ("manifest-non-xml-chunk.apk", "non_xml_chunk"),
+        // a string pool typed chunk where the resource map belongs
+        ("manifest-map-position-chunk.apk", "non_xml_chunk"),
     ] {
         check(name, &[code], true);
     }
+
+    // the map of the fixture above is a duplicate string pool chunk: the
+    // manifest must still parse
+    let apk = Apk::new(fixture("manifest-map-position-chunk.apk")).unwrap();
+    assert_eq!(apk.get_main_activity(), Some(".MainActivity"));
 }
 
 #[test]
 fn manifest_damage_is_suspicious() {
+    // a chunk of a reserved xml type, aapt2 logs "Unknown XML block"
+    check("manifest-unknown-xml-chunk.apk", &["unknown_chunk"], false);
+
+    let apk = Apk::new(fixture("manifest-unknown-xml-chunk.apk")).unwrap();
+    assert_eq!(apk.get_main_activity(), Some(".MainActivity"));
+
     check(
         "manifest-unclosed-elements.apk",
         &["unclosed_elements"],

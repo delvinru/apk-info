@@ -1,11 +1,12 @@
 use log::debug;
 use winnow::binary::{le_u16, le_u32};
 use winnow::combinator::repeat;
+use winnow::error::{ContextError, ErrMode};
 use winnow::prelude::*;
 use winnow::token::take;
 
 use crate::anomaly::{Input, ResAnomaly};
-use crate::structs::{ResChunkHeader, ResourceValue, system_types};
+use crate::structs::{ResChunkHeader, ResourceHeaderType, ResourceValue, system_types};
 
 #[derive(Debug)]
 pub struct XMLResourceMap {
@@ -17,11 +18,23 @@ pub struct XMLResourceMap {
 impl XMLResourceMap {
     pub(crate) fn parse(input: &mut &[u8]) -> ModalResult<XMLResourceMap> {
         let header = ResChunkHeader::parse(input)?;
-        let resource_ids = repeat(
-            (header.size.saturating_sub(header.header_size as u32) / 4) as usize,
-            le_u32,
-        )
-        .parse_next(input)?;
+
+        if header.type_ != ResourceHeaderType::XmlResourceMap {
+            return Err(ErrMode::Backtrack(ContextError::new()));
+        }
+
+        // a header is at least 8 bytes, ids are u32 aligned
+        let ids_bytes = header
+            .size
+            .saturating_sub(header.header_size.max(ResChunkHeader::size_of() as u16) as u32)
+            & !3;
+        let resource_ids = repeat(ids_bytes as usize / 4, le_u32).parse_next(input)?;
+
+        // the walk must stop at a chunk boundary
+        let leftover = header
+            .size
+            .saturating_sub(ResChunkHeader::size_of() as u32 + ids_bytes);
+        let _ = take(leftover as usize).parse_next(input)?;
 
         Ok(XMLResourceMap {
             header,

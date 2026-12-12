@@ -78,9 +78,15 @@ impl AXML {
         // parse string pool
         let string_pool = StringPool::parse(&mut input).map_err(|_| AXMLError::StringPoolError)?;
 
-        // parse resource map
-        let xml_resource =
-            XMLResourceMap::parse(&mut input.input).map_err(|_| AXMLError::ResourceMapError)?;
+        // the resource map is optional, as in aapt2
+        let xml_resource = if next_chunk_is(input.input, ResourceHeaderType::XmlResourceMap) {
+            XMLResourceMap::parse(&mut input.input).map_err(|_| AXMLError::ResourceMapError)?
+        } else {
+            XMLResourceMap {
+                header: ResChunkHeader::default(),
+                resource_ids: Vec::new(),
+            }
+        };
 
         // parse and get xml tree
         let (root, reference_ids) =
@@ -290,6 +296,8 @@ impl AXML {
                     input.state.push(ResAnomaly::UnknownChunk {
                         chunk_type: (&xml_header.header.type_).into(),
                     });
+                    let _ = take::<u32, &[u8], ContextError>(xml_header.content_size())
+                        .parse_next(&mut input.input);
                 }
             }
         }
@@ -446,6 +454,13 @@ impl AXML {
     }
 }
 
+/// Whether the next chunk in `input` has the given type.
+#[inline]
+fn next_chunk_is(input: &[u8], expected: ResourceHeaderType) -> bool {
+    let mut peek = input;
+    ResChunkHeader::parse(&mut peek).is_ok_and(|header| header.type_ == expected)
+}
+
 /// Whether a chunk is an XML tree node.
 #[inline]
 fn is_xml_node(header: &ResChunkHeader) -> bool {
@@ -564,6 +579,53 @@ mod tests {
         push_u32(&mut chunk, NONE); // namespace
         push_u32(&mut chunk, name);
         chunk
+    }
+    /// Wraps a document body in the top-level xml chunk.
+    fn wrap(body: Vec<u8>) -> Vec<u8> {
+        let mut doc = Vec::new();
+        push_u16(&mut doc, 0x0003);
+        push_u16(&mut doc, 8);
+        push_u32(&mut doc, 8 + body.len() as u32);
+        doc.extend_from_slice(&body);
+        doc
+    }
+
+    /// A chunk with the given header fields and body.
+    fn chunk(type_: u16, header_size: u16, size: u32, body: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        push_u16(&mut out, type_);
+        push_u16(&mut out, header_size);
+        push_u32(&mut out, size);
+        out.extend_from_slice(body);
+        out
+    }
+
+    /// A start namespace node.
+    fn namespace(prefix: u32, uri: u32) -> Vec<u8> {
+        let mut out = Vec::new();
+        push_u16(&mut out, 0x0100);
+        push_u16(&mut out, 0x10);
+        push_u32(&mut out, 24);
+        push_u32(&mut out, 1); // line
+        push_u32(&mut out, NONE); // comment
+        push_u32(&mut out, prefix);
+        push_u32(&mut out, uri);
+        out
+    }
+
+    /// A header of a non-xml chunk sized to swallow the `rest` bytes after
+    /// it: read where a real chunk header is expected, it loses the document.
+    fn swallowing_header(rest: usize) -> Vec<u8> {
+        let mut out = Vec::new();
+        push_u16(&mut out, 0x0002);
+        push_u16(&mut out, 0);
+        push_u32(&mut out, 8 + rest as u32);
+        out
+    }
+
+    /// The nodes of a minimal document: one element inside a namespace.
+    fn simple_nodes() -> Vec<Vec<u8>> {
+        vec![namespace(0, 0), start(0, &[]), end(0)]
     }
 
     /// A binary xml document: the string pool, an empty resource map, the nodes.
@@ -708,5 +770,102 @@ mod tests {
 
         assert_eq!(value("receiver").as_deref(), Some("@literal"));
         assert_eq!(id("receiver"), None);
+    }
+
+    /// A manifest may carry no resource map: aapt2 treats the map as optional
+    /// and only accepts it right after the string pool, the parser must not
+    /// read the first node chunk as map ids.
+    #[test]
+    fn resource_map_is_optional() {
+        let mut nodes = Vec::new();
+        nodes.extend(start(0, &[]));
+        nodes.extend(end(0));
+        // the namespace's prefix and uri double as a chunk header that
+        // swallows the document if the node is misread as a resource map
+        let ns = namespace(0x0000_0002, 8 + nodes.len() as u32);
+
+        let mut body = string_pool(&["manifest"]);
+        body.extend(ns);
+        body.extend(nodes);
+        let doc = wrap(body);
+
+        let axml = AXML::new(&mut &doc[..], None).unwrap();
+        assert_eq!(axml.root.name(), "manifest");
+    }
+
+    /// A chunk of another type where the resource map belongs must not be
+    /// parsed as one: with a 28 byte header the "ids" stop 20 bytes short of
+    /// the chunk end and the leftover bytes are read as a chunk header.
+    #[test]
+    fn chunk_in_the_map_position_is_not_parsed_as_a_resource_map() {
+        let nodes = simple_nodes();
+
+        let mut garbage = vec![0u8; 20]; // the extra header bytes
+        garbage.extend(swallowing_header(12 + nodes.len()));
+        garbage.extend([0u8; 12]);
+
+        let mut body = string_pool(&["manifest"]);
+        body.extend(chunk(0x0001, 28, 8 + garbage.len() as u32, &garbage));
+        for node in &nodes {
+            body.extend(node);
+        }
+        let doc = wrap(body);
+
+        let axml = AXML::new(&mut &doc[..], None).unwrap();
+        assert_eq!(axml.root.name(), "manifest");
+    }
+
+    /// A chunk of the last reserved xml type (aapt2: "Unknown XML block:
+    /// header type 383") must be skipped by its declared size, its body is
+    /// not the next chunk header.
+    #[test]
+    fn unknown_xml_chunk_is_skipped_by_its_size() {
+        let nodes = simple_nodes();
+
+        let mut body = vec![0u8; 8]; // line + comment of the unknown node
+        body.extend(swallowing_header(32 + nodes.len()));
+        body.extend([0u8; 32]);
+
+        let mut doc = string_pool(&["manifest"]);
+        doc.extend(chunk(0x0180, 8, 8, &[])); // empty resource map
+        doc.extend(chunk(0x017f, 0x10, 8 + body.len() as u32, &body));
+        for node in &nodes {
+            doc.extend(node);
+        }
+        let doc = wrap(doc);
+
+        let axml = AXML::new(&mut &doc[..], None).unwrap();
+        assert_eq!(axml.root.name(), "manifest");
+        assert!(
+            matches!(
+                axml.anomalies().first(),
+                Some(ResAnomaly::UnknownChunk { .. })
+            ),
+            "found: {:?}",
+            axml.anomalies()
+        );
+    }
+
+    /// A resource map with an oversized header: the walk must stop at the
+    /// chunk boundary, not 20 bytes short of it.
+    #[test]
+    fn resource_map_with_oversized_header_stops_at_its_end() {
+        let nodes = simple_nodes();
+
+        let mut map = Vec::new();
+        push_u32(&mut map, 0xdead_beef);
+        push_u32(&mut map, 0xfeed_face);
+        map.extend(swallowing_header(12 + nodes.len()));
+        map.extend([0u8; 12]);
+
+        let mut body = string_pool(&["manifest"]);
+        body.extend(chunk(0x0180, 28, 8 + map.len() as u32, &map));
+        for node in &nodes {
+            body.extend(node);
+        }
+        let doc = wrap(body);
+
+        let axml = AXML::new(&mut &doc[..], None).unwrap();
+        assert_eq!(axml.root.name(), "manifest");
     }
 }
