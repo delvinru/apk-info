@@ -119,8 +119,8 @@ def stub_namespace():
     namespace = {key: getattr(apk_info, key) for key in dir(apk_info)}
     namespace.update({"Literal": typing.Literal, "PurePath": Path})
     for node in TREE.body:
-        if isinstance(node, ast.TypeAlias):
-            namespace[node.name.id] = eval(ast.unparse(node.value), namespace)
+        if isinstance(node, ast.AnnAssign) and node.value is not None:
+            namespace[ast.unparse(node.target)] = eval(ast.unparse(node.value), namespace)
     return namespace
 
 
@@ -161,6 +161,7 @@ def test_return_types_match_stub(fixture):
     for method in APK_STUB.body:
         if not isinstance(method, ast.FunctionDef) or method.name.startswith("_"):
             continue
+        assert method.returns is not None, f"{method.name}() has no return annotation"
         annotation = eval(ast.unparse(method.returns), NAMESPACE)
         args, kwargs = ARGUMENTS.get(method.name, ((), {}))
         try:

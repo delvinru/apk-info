@@ -41,7 +41,9 @@ SGR = re.compile(r"\x1b\[([0-9;]*)m")
 
 def to_html(text: str) -> str:
     """Escapes `text` and turns its SGR sequences into spans."""
-    out, classes, pos = [], [], 0
+    out: list[str] = []
+    classes: list[str] = []
+    pos = 0
     for match in SGR.finditer(text):
         out.append(html.escape(text[pos : match.start()]))
         pos = match.end()

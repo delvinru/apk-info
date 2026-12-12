@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from pathlib import PurePath
-from typing import Literal
+from typing import Literal, TypeAlias
 
 __version__: str
 """
@@ -1130,7 +1130,7 @@ class Signature:
 
         value: str
 
-type SignatureType = (
+SignatureType: TypeAlias = (
     Signature.ApkChannelBlock
     | Signature.GooglePlayFrosting
     | Signature.PackerNextGenV2

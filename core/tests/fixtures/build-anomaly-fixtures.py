@@ -106,9 +106,10 @@ def u32(b, o):
     return struct.unpack_from("<I", b, o)[0]
 
 
-def chunks(data: bytes, start: int):
+def chunks(data: bytes | bytearray, start: int) -> list[bytearray]:
     """Splits a run of resource chunks into raw chunk bytes."""
-    out, pos = [], start
+    out: list[bytearray] = []
+    pos = start
     while pos + 8 <= len(data):
         size = u32(data, pos + 4)
         out.append(bytearray(data[pos:pos + size]))
@@ -123,10 +124,10 @@ def set_size(chunk: bytearray):
 class StringPool:
     UTF8 = 1 << 8
 
-    def __init__(self, chunk: bytes):
+    def __init__(self, chunk: bytes | bytearray):
         self.flags = u32(chunk, 16)
         count, strings_start = u32(chunk, 8), u32(chunk, 20)
-        self.strings = []
+        self.strings: list[str] = []
         for i in range(count):
             pos = strings_start + u32(chunk, 28 + 4 * i)
             if self.flags & self.UTF8:
@@ -146,7 +147,8 @@ class StringPool:
         return len(self.strings) - 1
 
     def encode(self) -> bytearray:
-        data, offsets = bytearray(), []
+        data = bytearray()
+        offsets: list[int] = []
         for s in self.strings:
             offsets.append(len(data))
             if self.flags & self.UTF8:
@@ -215,13 +217,13 @@ class Table:
         return struct.pack("<HHII", 0x0002, 12, 12 + len(body), count) + body
 
     @staticmethod
-    def package_chunks(package: bytes):
+    def package_chunks(package: bytes | bytearray):
         """The package header, then its chunks."""
         header_size = u16(package, 2)
         return package[:header_size], chunks(package, header_size)
 
     @staticmethod
-    def package(header: bytes, parts) -> bytearray:
+    def package(header: bytes | bytearray, parts: list[bytearray]) -> bytearray:
         package = bytearray(header) + b"".join(parts)
         set_size(package)
         return package
@@ -235,9 +237,9 @@ def base_entries():
         return {name: z.read(name) for name in z.namelist()}
 
 
-def apk(files: dict, **overrides) -> Archive:
+def apk(files: dict[str, bytes], **overrides) -> Archive:
     """A plain repack of `files`, with per-entry overrides by name."""
-    entries = []
+    entries: list[Entry] = []
     for name, data in files.items():
         method = STORED if name == "resources.arsc" else DEFLATED
         entry = Entry(name.encode(), data, method)

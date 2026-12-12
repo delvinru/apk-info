@@ -44,7 +44,9 @@ U32_MAX = 0xFFFF_FFFF
 
 def fetch(url: str) -> bytes:
     with urllib.request.urlopen(url, timeout=60) as response:
-        return response.read()
+        data = response.read()
+    assert isinstance(data, bytes)
+    return data
 
 
 def latest_release() -> str:
@@ -182,7 +184,9 @@ def write_attrs(ref: str) -> None:
 def current_ref() -> str:
     """The ref the tables were generated from, for --offline."""
     if match := re.search(r"frameworks/base `([^`]+)`", SYSTEM_TYPES_TABLE.read_text()):
-        return match[1]
+        ref = match[1]
+        assert isinstance(ref, str)
+        return ref
     return "unknown"
 
 

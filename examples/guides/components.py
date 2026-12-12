@@ -5,7 +5,7 @@ Usage: python components.py <path-to-apk>
 
 import sys
 
-from apk_info import APK
+from apk_info import APK, Activity, Receiver, Service
 
 apk = APK(sys.argv[1])
 
@@ -25,7 +25,7 @@ for permission in apk.get_declared_permissions():
 target_sdk = apk.get_target_sdk_version()
 
 
-def is_exported(component) -> bool:
+def is_exported(component: Activity | Service | Receiver) -> bool:
     # before Android 12 (target SDK 31), a component with an intent filter
     # was exported unless it said otherwise
     if component.exported is None:
