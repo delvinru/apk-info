@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `env_logger` no longer pulls its default features: the datetime formatting crate (`jiff`) is gone from the build, and warning lines no longer carry a timestamp prefix (the level and module path remain). Two crates fewer in the tree, the release binary is ~21 KB smaller.
 - Half the peak memory on a manifest or resource table with a garbage-padded string pool: a 537 MB manifest takes 544 MB instead of 1.08 GB.
 - `extract --resources` is 1.6–2.2× faster on large apps: each `res/values*` file is written in one call.
 - Faster parsing of manifests and resource tables: attribute names are decoded once per document, and empty entries are skipped.
