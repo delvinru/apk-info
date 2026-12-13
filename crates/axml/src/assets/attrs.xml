@@ -914,6 +914,8 @@
         <attr name="actionModeSelectAllDrawable" format="reference" />
         <!-- Drawable to use for the Share action button in WebView selection action modes. -->
         <attr name="actionModeShareDrawable" format="reference" />
+        <!-- Drawable to use for the Look Up action button in Contextual Action Bar. -->
+        <attr name="actionModeLookUpDrawable" format="reference" />
         <!-- Drawable to use for the Find action button in WebView selection action modes. -->
         <attr name="actionModeFindDrawable" format="reference" />
         <!-- Drawable to use for the Web Search action button in WebView selection action modes. -->
@@ -2056,6 +2058,8 @@
         <enum name="KEYCODE_ACCESSIBILITY" value="338" />
         <enum name="KEYCODE_CONTEXTUAL_SEARCH" value="339" />
         <enum name="KEYCODE_CONTEXTUAL_INSERT" value="340" />
+        <enum name="KEYCODE_CONTEXTUAL_QUERY" value="341" />
+        <enum name="KEYCODE_STEM_CROWN" value="342" />
     </attr>
 
     <!-- @hide same as keycode enum defined above, but to be used to define keycode output.
@@ -2402,6 +2406,8 @@
         <enum name="KEYCODE_ACCESSIBILITY" value="338" />
         <enum name="KEYCODE_CONTEXTUAL_SEARCH" value="339" />
         <enum name="KEYCODE_CONTEXTUAL_INSERT" value="340" />
+        <enum name="KEYCODE_CONTEXTUAL_QUERY" value="341" />
+        <enum name="KEYCODE_STEM_CROWN" value="342" />
     </attr>
 
     <!-- ***************************************************************** -->
@@ -2814,7 +2820,11 @@
              belongs to an app targeting {@link android.os.Build.VERSION_CODES#BAKLAVA BAKLAVA} or
              above, this attribute is ignored and the enforcement is applied regardless.
 
-             <p>This is false by default. -->
+             <p>This is false by default.
+             @deprecated Change the app's layout so it
+             <a href="{@docRoot}develop/ui/views/layout/edge-to-edge">display content edge-to-edge</a>.
+             @FlaggedApi(com.android.window.flags.Flags.FLAG_DEPRECATE_WINDOW_OPT_OUT_EDGE_TO_EDGE_ENFORCEMENT)
+             -->
         <attr name="windowOptOutEdgeToEdgeEnforcement" format="boolean"/>
     </declare-styleable>
 
@@ -4549,7 +4559,9 @@
             <flag name="flagRequestMultiFingerGestures" value="0x00001000" />
             <flag name="flagSendMotionEvents" value="0x0004000" />
             <!-- Has flag {@link android.accessibilityservice.AccessibilityServiceInfo#FLAG_INPUT_METHOD_EDITOR}. -->
-            <flag name="flagInputMethodEditor" value="0x0008000" />
+            <flag name="flagInputMethodEditor" value="0x00008000" />
+            <!-- Has flag {@link android.accessibilityservice.AccessibilityServiceInfo#FLAG_REQUIRE_SHORTCUT}. -->
+            <flag name="flagRequireShortcut" value="0x00020000" />
         </attr>
         <!-- Fully qualified class name of an activity that allows the user to modify the settings
              for this service. This setting cannot be changed at runtime. -->
@@ -9717,15 +9729,12 @@
         <attr name="visualQueryDetectionService" format="string" />
         <!-- Flag indicating whether this voice interaction service uses assist data when
              available. By default, this value is false. -->
-        <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
         <attr name="usesAssistData" format="boolean" />
         <!-- Flag indicating whether this voice interaction service uses assist screenshots
              when available. By default, this value is false. -->
-        <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
         <attr name="usesAssistScreenshots" format="boolean" />
         <!-- Flag indicating whether this voice interaction service uses the assist
              structure screen content when available. By default, this value is false. -->
-        <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
         <attr name="usesAssistStructureScreenContent" format="boolean" />
 
     </declare-styleable>

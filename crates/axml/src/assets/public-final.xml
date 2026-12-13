@@ -3930,17 +3930,17 @@
 
   <staging-public-group-final type="attr" first-id="0x01b70000">
     <public name="removed_" />
-    <!-- @FlaggedApi("android.media.tv.flags.enable_ad_service_fw") -->
+    <!-- @FlaggedApi(android.media.tv.flags.Flags.FLAG_ENABLE_AD_SERVICE_FW) -->
     <public name="adServiceTypes" />
     <public name="languageSettingsActivity"/>
     <!-- @FlaggedApi(android.service.controls.flags.Flags.FLAG_HOME_PANEL_DREAM) -->
     <public name="dreamCategory"/>
-    <!-- @FlaggedApi("android.permission.flags.replace_body_sensor_permission_enabled")
+    <!-- @FlaggedApi(android.permission.flags.Flags.FLAG_REPLACE_BODY_SENSOR_PERMISSION_ENABLED)
          @hide @SystemApi -->
     <public name="backgroundPermission"/>
-    <!-- @FlaggedApi("android.view.accessibility.supplemental_description") -->
+    <!-- @FlaggedApi(android.view.accessibility.Flags.FLAG_SUPPLEMENTAL_DESCRIPTION) -->
     <public name="supplementalDescription"/>
-    <!-- @FlaggedApi("android.security.enable_intent_matching_flags") -->
+    <!-- @FlaggedApi(android.security.Flags.FLAG_ENABLE_INTENT_MATCHING_FLAGS) -->
     <public name="intentMatchingFlags"/>
     <public name="layoutLabel"/>
     <public name="removed_" />
@@ -3956,17 +3956,17 @@
     <public name="removed_" />
   </staging-public-group-final>
 
-  <!-- @FlaggedApi("android.media.tv.flags.enable_ad_service_fw") -->
+  <!-- @FlaggedApi(android.media.tv.flags.Flags.FLAG_ENABLE_AD_SERVICE_FW) -->
   <public type="attr" name="adServiceTypes" id="0x010106a4" />
   <public type="attr" name="languageSettingsActivity" id="0x010106a5" />
   <!-- @FlaggedApi(android.service.controls.flags.Flags.FLAG_HOME_PANEL_DREAM) -->
   <public type="attr" name="dreamCategory" id="0x010106a6" />
-  <!-- @FlaggedApi("android.permission.flags.replace_body_sensor_permission_enabled")
+  <!-- @FlaggedApi(android.permission.flags.Flags.FLAG_REPLACE_BODY_SENSOR_PERMISSION_ENABLED)
        @hide @SystemApi -->
   <public type="attr" name="backgroundPermission" id="0x010106a7" />
-  <!-- @FlaggedApi("android.view.accessibility.supplemental_description") -->
+  <!-- @FlaggedApi(android.view.accessibility.Flags.FLAG_SUPPLEMENTAL_DESCRIPTION) -->
   <public type="attr" name="supplementalDescription" id="0x010106a8" />
-  <!-- @FlaggedApi("android.security.enable_intent_matching_flags") -->
+  <!-- @FlaggedApi(android.security.Flags.FLAG_ENABLE_INTENT_MATCHING_FLAGS) -->
   <public type="attr" name="intentMatchingFlags" id="0x010106a9" />
   <public type="attr" name="layoutLabel" id="0x010106aa" />
   <!-- @FlaggedApi(android.content.pm.Flags.FLAG_APP_COMPAT_OPTION_16KB) -->
@@ -4006,11 +4006,11 @@
   <staging-public-group-final type="id" first-id="0x01b20000">
     <!-- @FlaggedApi(android.appwidget.flags.Flags.FLAG_ENGAGEMENT_METRICS) -->
     <public name="removed_remoteViewsMetricsId"/>
-    <!-- @FlaggedApi("android.view.accessibility.a11y_selection_api")  -->
+    <!-- @FlaggedApi(android.view.accessibility.Flags.FLAG_A11Y_SELECTION_API) -->
     <public name="accessibilityActionSetExtendedSelection"/>
   </staging-public-group-final>
 
-  <!-- @FlaggedApi("android.view.accessibility.a11y_selection_api")  -->
+  <!-- @FlaggedApi(android.view.accessibility.Flags.FLAG_A11Y_SELECTION_API) -->
   <public type="id" name="accessibilityActionSetExtendedSelection" id="0x0102005f" />
 
   <staging-public-group-final type="dimen" first-id="0x01af0000">
@@ -4161,8 +4161,7 @@
     <public name="removed_" />
     <!-- @hide No longer needed. -->
     <public name="removed_runInPccSandbox"/>
-    <!-- @FlaggedApi(android.service.dreams.Flags.FLAG_USER_SELECTABLE_METADATA)
-    @hide @SystemApi -->
+    <!-- @hide @SystemApi -->
     <public name="userSelectable"/>
     <!-- @FlaggedApi(android.os.Flags.FLAG_NATIVE_FRAMEWORK_PROTOTYPE) -->
     <public name="nativeService"/>
@@ -4171,17 +4170,12 @@
     <public name="zygotePreloadNativeLib"/>
     <!-- @FlaggedApi(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE) -->
     <public name="zygotePreloadNativeFunc"/>
-    <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
     <public name="usesAssistData"/>
-    <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
     <public name="usesAssistScreenshots"/>
-    <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
     <public name="usesAssistStructureScreenContent"/>
     <!-- @FlaggedApi(android.view.inputmethod.Flags.FLAG_IME_SUBTYPE_SHORT_LABEL) -->
     <public name="shortLabel"/>
-    <!-- @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT) -->
     <public name="privateComputeCore"/>
-    <!-- @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT) -->
     <public name="backupAgentProcess"/>
     <public name="removed_" />
     <public name="removed_" />
@@ -4200,8 +4194,7 @@
     <public name="inlineSuggestion"/>
   </staging-public-group-final>
 
-  <!-- @FlaggedApi(android.service.dreams.Flags.FLAG_USER_SELECTABLE_METADATA)
-  @hide @SystemApi -->
+  <!-- @hide @SystemApi -->
   <public type="attr" name="userSelectable" id="0x010106ad" />
   <!-- @FlaggedApi(android.os.Flags.FLAG_NATIVE_FRAMEWORK_PROTOTYPE) -->
   <public type="attr" name="nativeService" id="0x010106ae" />
@@ -4209,17 +4202,12 @@
   <public type="attr" name="zygotePreloadNativeLib" id="0x010106af" />
   <!-- @FlaggedApi(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE) -->
   <public type="attr" name="zygotePreloadNativeFunc" id="0x010106b0" />
-  <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
   <public type="attr" name="usesAssistData" id="0x010106b1" />
-  <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
   <public type="attr" name="usesAssistScreenshots" id="0x010106b2" />
-  <!-- @FlaggedApi(android.service.voice.flags.Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES) -->
   <public type="attr" name="usesAssistStructureScreenContent" id="0x010106b3" />
   <!-- @FlaggedApi(android.view.inputmethod.Flags.FLAG_IME_SUBTYPE_SHORT_LABEL) -->
   <public type="attr" name="shortLabel" id="0x010106b4" />
-  <!-- @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT) -->
   <public type="attr" name="privateComputeCore" id="0x010106b5" />
-  <!-- @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT) -->
   <public type="attr" name="backupAgentProcess" id="0x010106b6" />
   <!-- @FlaggedApi(android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE) -->
   <public type="attr" name="iconColor" id="0x010106b7" />
@@ -4293,5 +4281,220 @@
   <public type="color" name="system_shadow_dark" id="0x010600dc" />
   <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_10_2024)-->
   <public type="color" name="system_surface_tint_dark" id="0x010600dd" />
+
+  <!-- ===============================================================
+    Resources added in version CINNAMON_BUN_2 of the platform
+
+    NOTE: After this version of the platform is forked, changes cannot be made to the root
+    branch's groups for that release. Only merge changes to the forked platform branch.
+    =============================================================== -->
+  <eat-comment/>
+
+  <staging-public-group-final type="attr" first-id="0x019b0000">
+    <public name="removed_" />
+    <public name="removed_" />
+    <public name="removed_" />
+    <public name="removed_" />
+    <public name="removed_iconColor"/>
+    <public name="removed_suggestionBackgroundColor"/>
+    <public name="removed_suggestionCornerRadius"/>
+    <!-- @FlaggedApi(com.android.window.flags.Flags.FLAG_SUPPORT_CUSTOM_DIM_COLOR) -->
+    <public name="backgroundDimColor"/>
+    <public name="removed_embeddedViewTheme"/>
+    <public name="removed_inlineSuggestion"/>
+    <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
+    <public name="actionModeLookUpDrawable"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="maxMb"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="state"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="feature"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="additionalBytesPerDisplayPixel"/>
+    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+    <public name="additionalMbPerDensity"/>
+  </staging-public-group-final>
+
+  <!-- @FlaggedApi(com.android.window.flags.Flags.FLAG_SUPPORT_CUSTOM_DIM_COLOR) -->
+  <public type="attr" name="backgroundDimColor" id="0x010106bc" />
+  <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
+  <public type="attr" name="actionModeLookUpDrawable" id="0x010106bd" />
+  <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+  <public type="attr" name="maxMb" id="0x010106be" />
+  <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+  <public type="attr" name="state" id="0x010106bf" />
+  <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+  <public type="attr" name="feature" id="0x010106c0" />
+  <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+  <public type="attr" name="additionalBytesPerDisplayPixel" id="0x010106c1" />
+  <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
+  <public type="attr" name="additionalMbPerDensity" id="0x010106c2" />
+
+  <staging-public-group-final type="id" first-id="0x019a0000">
+    <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
+    <public name="lookUpText" />
+  </staging-public-group-final>
+
+  <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
+  <public type="id" name="lookUpText" id="0x01020060" />
+
+  <staging-public-group-final type="string" first-id="0x01980000">
+    <public name="removed_" />
+    <public name="removed_" />
+    <public name="removed_" />
+    <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
+    <public name="lookUp" />
+    <public name="removed_config_textLookUpPackageName" />
+    <!-- @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+     @hide @SystemApi -->
+    <public name="config_defaultSearchEngine" />
+  </staging-public-group-final>
+
+  <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
+  <public type="string" name="lookUp" id="0x0104004c" />
+  <!-- @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+   @hide @SystemApi -->
+  <public type="string" name="config_defaultSearchEngine" id="0x0104004d" />
+
+  <staging-public-group-final type="color" first-id="0x01960000">
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_error_dim_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_palette_key_color_error_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_primary_dim_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_secondary_dim_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_tertiary_dim_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_error_dim_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_palette_key_color_error_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_primary_dim_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_secondary_dim_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_tertiary_dim_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_primary_fixed_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_primary_fixed_variant_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_secondary_fixed_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_secondary_fixed_variant_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_tertiary_fixed_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_tertiary_fixed_variant_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_primary_fixed_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_primary_fixed_dim_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_secondary_fixed_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_secondary_fixed_dim_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_tertiary_fixed_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_tertiary_fixed_dim_light"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_primary_fixed_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_primary_fixed_variant_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_secondary_fixed_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_secondary_fixed_variant_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_tertiary_fixed_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_on_tertiary_fixed_variant_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_primary_fixed_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_primary_fixed_dim_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_secondary_fixed_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_secondary_fixed_dim_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_tertiary_fixed_dark"/>
+    <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+    <public name="system_tertiary_fixed_dim_dark"/>
+  </staging-public-group-final>
+
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_error_dim_light" id="0x010600de" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_palette_key_color_error_light" id="0x010600df" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_primary_dim_light" id="0x010600e0" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_secondary_dim_light" id="0x010600e1" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_tertiary_dim_light" id="0x010600e2" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_error_dim_dark" id="0x010600e3" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_palette_key_color_error_dark" id="0x010600e4" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_primary_dim_dark" id="0x010600e5" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_secondary_dim_dark" id="0x010600e6" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_tertiary_dim_dark" id="0x010600e7" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_primary_fixed_light" id="0x010600e8" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_primary_fixed_variant_light" id="0x010600e9" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_secondary_fixed_light" id="0x010600ea" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_secondary_fixed_variant_light" id="0x010600eb" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_tertiary_fixed_light" id="0x010600ec" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_tertiary_fixed_variant_light" id="0x010600ed" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_primary_fixed_light" id="0x010600ee" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_primary_fixed_dim_light" id="0x010600ef" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_secondary_fixed_light" id="0x010600f0" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_secondary_fixed_dim_light" id="0x010600f1" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_tertiary_fixed_light" id="0x010600f2" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_tertiary_fixed_dim_light" id="0x010600f3" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_primary_fixed_dark" id="0x010600f4" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_primary_fixed_variant_dark" id="0x010600f5" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_secondary_fixed_dark" id="0x010600f6" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_secondary_fixed_variant_dark" id="0x010600f7" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_tertiary_fixed_dark" id="0x010600f8" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_on_tertiary_fixed_variant_dark" id="0x010600f9" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_primary_fixed_dark" id="0x010600fa" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_primary_fixed_dim_dark" id="0x010600fb" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_secondary_fixed_dark" id="0x010600fc" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_secondary_fixed_dim_dark" id="0x010600fd" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_tertiary_fixed_dark" id="0x010600fe" />
+  <!-- @FlaggedApi(android.os.Flags.FLAG_MATERIAL_COLORS_2026_03)-->
+  <public type="color" name="system_tertiary_fixed_dim_dark" id="0x010600ff" />
 
 </resources>

@@ -596,7 +596,6 @@
          @deprecated This API will be deprecated in the future and will have no effect.
          Specify a <a href="{@docRoot}privacy-and-security/security-config#manifest">
          Network Security Config file</a> in addition to this API to prevent future breakage.
-         @FlaggedApi(android.security.Flags.FLAG_DEPRECATE_USES_CLEARTEXT_TRAFFIC2)
          -->
     <attr name="usesCleartextTraffic" format="boolean" />
 
@@ -1316,8 +1315,7 @@
          music via a service in the startForeground() state). -->
     <attr name="backupInForeground" format="boolean" />
 
-    <!-- Specifies the process that the backup agent will run in.
-         @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT) -->
+    <!-- Specifies the process that the backup agent will run in. -->
     <attr name="backupAgentProcess">
         <!-- Specifies that the backup agent should run in the default main process of
              the application that runs under the regular uid of the application. -->
@@ -2720,6 +2718,9 @@
                  button to obtain it temporarily.
                  -->
             <flag name="onlyForLocationButton" value="0x00020000" />
+            <!-- App-declared environment restriction that limits the capability
+                 to the Private Compute Core (PCC) environment. -->
+            <flag name="onlyForPrivateComputeCore" value="0x00040000" />
         </attr>
         <!-- Optional: The resource ID for the purpose string. Only required when stated so by the
              {@link #AndroidManifestPermission permission} tag's <code>
@@ -2980,6 +2981,46 @@
         <attr name="versionMajor" format="integer" />
     </declare-styleable>
 
+    <!-- The <code>memory-budget</code> tag specifies a memory budget for the application or one of
+         its processes.
+         <p>This appears as a child tag of the
+         {@link #AndroidManifestApplication application} tag. -->
+    <!-- LINT.IfChange -->
+    <declare-styleable name="AndroidManifestMemoryBudget" parent="AndroidManifestApplication">
+        <!-- Value of the max memory budget in Megabytes. -->
+        <attr name="maxMb" format="integer" />
+
+        <!-- Value of the process state that this memory budget should apply to. Must be one of
+             "foreground", "perceptible", "background". -->
+        <attr name="state">
+            <enum name="foreground" value="100" />
+            <enum name="perceptible" value="200" />
+            <enum name="background" value="300" />
+        </attr>
+
+        <!-- Value of the device form factor that this memory budget should apply to. Currently must
+             be one of "automotive", "leanback", "watch". If no feature is provided, this memory
+             budget can apply generally to any form factor. -->
+        <attr name="feature">
+            <enum name="unspecified" value="0" />
+            <enum name="automotive" value="1" />
+            <enum name="leanback" value="2" />
+            <enum name="watch" value="3" />
+        </attr>
+
+        <!-- Value of the additional bytes per display pixel. Must be a non-negative integer. If
+             this is non-zero then the budget is tweaked by multiplying this value by the number of
+             display pixels on the device. -->
+        <attr name="additionalBytesPerDisplayPixel" format="integer" />
+
+        <!-- Value of the additional memory (in MB) per pixel density level, where ldpi=0.75,
+             mdpi=1.0, hdpi=1.5, etc. The budget is increased by this value multiplied by the
+             density level. -->
+        <attr name="additionalMbPerDensity" format="integer" />
+    </declare-styleable>
+    <!-- LINT.ThenChange(/core/java/android/content/pm/MemoryBudgetInfo.java) -->
+
+
     <!-- The <code>uses-libraries</code> specifies a shared library that this
          package requires to be linked against.  Specifying this flag tells the
          system to include this library's code in your class loader.
@@ -3226,6 +3267,7 @@
         <attr name="memtagMode" />
         <attr name="nativeHeapZeroInitialized" />
         <attr name="useEmbeddedDex" />
+        <attr name="singleUser" />
     </declare-styleable>
 
     <!-- The <code>deny-permission</code> tag specifies that a permission is to be denied
