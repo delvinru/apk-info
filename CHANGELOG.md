@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Parsing such a table logged one warning per 8 bytes of the trailing garbage (19,734 for one sample); unknown chunks inside a package are now skipped by their declared size, one warning per run.
 - A resource table whose declared package count lies upward, or that carries an unknown chunk between the global string pool and a package, dropped the whole table while aapt2, androguard and Android 14 installed the APK: the table is now walked chunk by chunk within its declared size, the package count is advisory as in androidfw.
 - Two or more garbage chunks in a row where a string pool belongs (manifest or resource table) killed the whole document; the run is now skipped whole, as aapt2 and Android 14 do.
+- A type chunk's config declaring a size it doesn't have (zero, or past the chunk) shifted the entry index array: labels resolved to garbage values or the whole table dropped, while aapt2 read them correctly. The config size is now clamped to the chunk's space and the index array starts at the chunk's header size.
 - Manifests with a non-resource-map chunk right after the string pool (a duplicate string pool is a common protector trick) failed with "missing root node in XML tree" while aapt2 parsed them: the resource map is now optional and type-checked, as in aapt2, and a chunk of the reserved type 0x017f is skipped by its declared size instead of leaving the parser inside its body.
 
 ## [1.1.1] - 2026-11-05

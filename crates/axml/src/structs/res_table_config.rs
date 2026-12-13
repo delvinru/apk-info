@@ -934,11 +934,13 @@ pub struct ResTableConfig {
 
 impl ResTableConfig {
     #[inline(always)]
-    pub(crate) fn parse(input: &mut &[u8]) -> ModalResult<ResTableConfig> {
+    pub(crate) fn parse(input: &mut &[u8], bound: u32) -> ModalResult<ResTableConfig> {
         // to keep track of how many bytes was consumed
         let start = input.len();
 
         let size = le_u32.parse_next(input)?;
+        // a size past the chunk's space for the config is clamped, as in aapt2
+        let size = size.min(bound);
 
         let mut config = ResTableConfig {
             size,
@@ -1534,7 +1536,7 @@ mod test {
         assert_eq!(buf.len(), 64, "on-disk ResTable_config is 64 bytes");
 
         let mut input = &buf[..];
-        let parsed = ResTableConfig::parse(&mut input).expect("full config parses");
+        let parsed = ResTableConfig::parse(&mut input, 64).expect("full config parses");
         assert!(input.is_empty(), "all 64 bytes consumed");
         assert_eq!(parsed, config);
     }
@@ -1553,7 +1555,7 @@ mod test {
             let mut buf = full.clone();
             buf[..4].copy_from_slice(&size.to_le_bytes());
             let mut input = &buf[..];
-            let parsed = ResTableConfig::parse(&mut input).expect("truncated size parses");
+            let parsed = ResTableConfig::parse(&mut input, 64).expect("truncated size parses");
             assert_eq!(
                 parsed.size, size,
                 "size field round-tripped for size={size}"
@@ -1585,7 +1587,7 @@ mod test {
             let size = [64u32, 20, 36, 61, 40, 52][(next() % 6) as usize];
             buf[..4].copy_from_slice(&size.to_le_bytes());
             let mut input = &buf[..];
-            if let Ok(config) = ResTableConfig::parse(&mut input) {
+            if let Ok(config) = ResTableConfig::parse(&mut input, 64) {
                 // Must never panic and must produce a plain string.
                 let _ = config.as_string();
             }
@@ -2047,8 +2049,18 @@ mod test {
         ] {
             let buf = bytes_of(&config);
             let mut input = &buf[..];
-            let parsed = ResTableConfig::parse(&mut input).unwrap();
+            let parsed = ResTableConfig::parse(&mut input, 64).unwrap();
             assert_eq!(parsed, config);
         }
+    }
+
+    #[test]
+    fn test_parse_clamps_size_to_bound() {
+        let mut buf = bytes_of(&full_config());
+        buf[..4].copy_from_slice(&0xFFFF_u32.to_le_bytes());
+        let mut input = &buf[..];
+        let parsed = ResTableConfig::parse(&mut input, 64).unwrap();
+        assert_eq!(parsed.size, 64);
+        assert!(input.is_empty());
     }
 }

@@ -264,6 +264,24 @@ fn resources_package_size_lies_downward_still_parses() {
     );
 }
 
+/// A type chunk's config declaring a size it doesn't have: the config is
+/// clamped to the chunk's space, the index array starts at the header size.
+#[test]
+fn resources_config_size_lie_still_parses() {
+    for name in [
+        "resources-config-size-zero.apk",
+        "resources-config-size-huge.apk",
+    ] {
+        check(name, &[], false);
+
+        let apk = Apk::new(fixture(name)).unwrap();
+        assert_eq!(
+            apk.get_application_label().as_deref(),
+            Some("Tiny App for CTS")
+        );
+    }
+}
+
 /// An unknown chunk of an honest size inside a package.
 #[test]
 fn resources_unknown_chunk_is_skipped_whole() {

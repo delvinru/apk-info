@@ -443,6 +443,18 @@ def resources_fixtures(files):
                 break
         t.packages[0] = Table.package(header, parts)
 
+    def config_size_lie(value):
+        # a type chunk's config declaring a size it doesn't have
+        def edit(t):
+            header, parts = Table.package_chunks(t.packages[0])
+            for part in parts:
+                if u16(part, 0) == 0x0201:
+                    struct.pack_into("<I", part, 20, value)
+                    break
+            t.packages[0] = Table.package(header, parts)
+
+        return edit
+
     def duplicate_type(t):
         header, parts = Table.package_chunks(t.packages[0])
         i = next(i for i, p in enumerate(parts) if u16(p, 0) == 0x0201)
@@ -483,6 +495,8 @@ def resources_fixtures(files):
     yield "resources-string-pool-garbage-chunk.apk", with_table(garbage_chunk)
     yield "resources-duplicate-package-id.apk", with_table(duplicate_package)
     yield "resources-type-entries-out-of-bounds.apk", with_table(entries_out_of_bounds)
+    yield "resources-config-size-zero.apk", with_table(config_size_lie(0))
+    yield "resources-config-size-huge.apk", with_table(config_size_lie(0xFFFF))
     yield "resources-duplicate-type-chunk.apk", with_table(duplicate_type)
     yield "resources-unreadable.apk", with_table(truncated)
     yield "resources-package-header-size.apk", with_table(package_header_size)

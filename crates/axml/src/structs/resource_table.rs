@@ -506,8 +506,25 @@ impl ResTableType {
     ) -> ModalResult<ResTableType> {
         let start_chunk = input.len();
 
-        let (id, flags, reserved, entry_count, entries_start, config) =
-            (u8, u8, le_u16, le_u32, le_u32, ResTableConfig::parse).parse_next(&mut input.input)?;
+        let config_bound = header.header_size.saturating_sub(20) as u32;
+        let (id, flags, reserved, entry_count, entries_start, config) = (
+            u8,
+            u8,
+            le_u16,
+            le_u32,
+            le_u32,
+            move |input: &mut &[u8]| ResTableConfig::parse(input, config_bound),
+        )
+            .parse_next(&mut input.input)?;
+
+        // the index array starts at the chunk's header size, whatever the
+        // config consumed before it
+        let parsed = start_chunk - input.len();
+        let to_header =
+            (header.header_size as usize).saturating_sub(ResChunkHeader::size_of() + parsed);
+        if to_header > 0 {
+            let _ = take(to_header).parse_next(input)?;
+        }
 
         // Another malicious technique that goes beyond the boundaries of the specified header
         // ff93324321b245d0dd678f1e5fbf59a64dbc5f4493a71c9630cab6ecf28b71e0
