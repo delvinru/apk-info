@@ -12,7 +12,7 @@ use crate::anomaly::{self, Input, ResAnomaly};
 use crate::errors::AXMLError;
 use crate::structs::{
     ResChunkHeader, ResourceHeaderType, ResourceValueType, StringPool, XMLHeader, XMLResourceMap,
-    XmlCData, XmlEndElement, XmlNamespace, XmlParse, XmlStartElement, attrs_manifest,
+    XmlCData, XmlEndElement, XmlNamespace, XmlParse, XmlStartElement, attrs_manifest, skip_run,
 };
 
 /// Default android namespace
@@ -473,37 +473,6 @@ fn next_chunk_is(input: &[u8], expected: ResourceHeaderType) -> bool {
 fn is_xml_node(header: &ResChunkHeader) -> bool {
     (ResourceHeaderType::XmlStartNamespace..=ResourceHeaderType::XmlLastChunk)
         .contains(&header.type_)
-}
-
-/// Skips the chunk whose `first` header was just read, then every following
-/// chunk `skip` accepts. Returns how many chunks were skipped.
-///
-/// A crafted manifest has millions of garbage chunks in a row: the run is
-/// walked on a local copy of the input, which stays in registers.
-fn skip_run(
-    input: &mut &[u8],
-    first: &ResChunkHeader,
-    skip: impl Fn(&ResChunkHeader) -> bool,
-) -> usize {
-    let mut data = *input;
-    let _ = take::<u32, &[u8], ContextError>(first.content_size()).parse_next(&mut data);
-
-    let mut skipped = 1;
-    loop {
-        let mut next = data;
-        match ResChunkHeader::parse(&mut next) {
-            Ok(header) if skip(&header) => {
-                data = next;
-                let _ =
-                    take::<u32, &[u8], ContextError>(header.content_size()).parse_next(&mut data);
-                skipped += 1;
-            }
-            _ => break,
-        }
-    }
-
-    *input = data;
-    skipped
 }
 
 #[cfg(test)]

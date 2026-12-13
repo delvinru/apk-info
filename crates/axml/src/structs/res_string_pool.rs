@@ -9,7 +9,7 @@ use winnow::prelude::*;
 use winnow::token::take;
 
 use crate::anomaly::{Input, ResAnomaly};
-use crate::structs::{ResChunkHeader, ResourceHeaderType, XMLResourceMap};
+use crate::structs::{ResChunkHeader, ResourceHeaderType, XMLResourceMap, skip_run};
 
 bitflags! {
     #[derive(Debug)]
@@ -51,12 +51,15 @@ impl ResStringPoolHeader {
         // 791c3ed2d1cd986da043bb1b655098d2b7a0b99450440d756bc898f84a88fe3b
         // 131135a7c911bd45db8801ca336fc051246280c90ae5dafc33e68499d8514761
         if header.type_ != ResourceHeaderType::StringPool {
-            let garbage_bytes = header.size.saturating_sub(ResChunkHeader::size_of() as u32);
-            let _ = take(garbage_bytes as usize).parse_next(input)?;
-            info!("malformed string pool, skipped {} bytes", garbage_bytes);
+            let before = input.len();
+            let chunks = skip_run(&mut input.input, &header, |h| {
+                h.type_ != ResourceHeaderType::StringPool
+            });
+            let skipped = (before - input.len()) as u32;
+            info!("malformed string pool, skipped {skipped} bytes in {chunks} chunks");
             input.state.push(ResAnomaly::StringPoolGarbageChunk {
                 chunk_type: (&header.type_).into(),
-                skipped: garbage_bytes,
+                skipped,
             });
 
             header = ResChunkHeader::parse(&mut input.input)?;

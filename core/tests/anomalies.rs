@@ -106,9 +106,21 @@ fn manifest_tampering_is_reported() {
         ("manifest-non-xml-chunk.apk", "non_xml_chunk"),
         // a string pool typed chunk where the resource map belongs
         ("manifest-map-position-chunk.apk", "non_xml_chunk"),
+        // two unknown chunks where the string pool belongs, skipped as a run
+        (
+            "manifest-two-garbage-chunks.apk",
+            "string_pool_garbage_chunk",
+        ),
     ] {
         check(name, &[code], true);
     }
+
+    // the garbage run must not kill the document
+    let apk = Apk::new(fixture("manifest-two-garbage-chunks.apk")).unwrap();
+    assert_eq!(
+        apk.get_application_label().as_deref(),
+        Some("Tiny App for CTS")
+    );
 
     // the map of the fixture above is a duplicate string pool chunk: the
     // manifest must still parse
@@ -196,6 +208,72 @@ fn resources_damage_is_suspicious_or_info() {
         unreachable!()
     };
     assert_eq!(anomaly.severity, Severity::Info);
+}
+
+/// Garbage appended past the resource table's declared end, as in
+/// cffb4c0de041d52685d90f6a5fbc756dbc777c580ccd926578526f7f799898d4.
+#[test]
+fn resources_trailing_garbage_is_suspicious_and_skipped() {
+    check(
+        "resources-trailing-garbage.apk",
+        &["table_trailing_bytes"],
+        false,
+    );
+
+    let apk = Apk::new(fixture("resources-trailing-garbage.apk")).unwrap();
+    assert_eq!(
+        apk.get_application_label().as_deref(),
+        Some("Tiny App for CTS")
+    );
+}
+
+/// The declared package count lies upward; the walk goes by chunks instead.
+#[test]
+fn resources_package_count_lie_still_parses() {
+    check("resources-package-count-lie.apk", &[], false);
+
+    let apk = Apk::new(fixture("resources-package-count-lie.apk")).unwrap();
+    assert_eq!(
+        apk.get_application_label().as_deref(),
+        Some("Tiny App for CTS")
+    );
+}
+
+/// An unknown chunk between the global string pool and the package.
+#[test]
+fn resources_gap_before_the_package_is_skipped() {
+    check("resources-pool-package-gap.apk", &["unknown_chunk"], false);
+
+    let apk = Apk::new(fixture("resources-pool-package-gap.apk")).unwrap();
+    assert_eq!(
+        apk.get_application_label().as_deref(),
+        Some("Tiny App for CTS")
+    );
+}
+
+/// A package declaring a size below its own header: the walk falls back to
+/// the rest of the file.
+#[test]
+fn resources_package_size_lies_downward_still_parses() {
+    check("resources-package-size-lies.apk", &[], false);
+
+    let apk = Apk::new(fixture("resources-package-size-lies.apk")).unwrap();
+    assert_eq!(
+        apk.get_application_label().as_deref(),
+        Some("Tiny App for CTS")
+    );
+}
+
+/// An unknown chunk of an honest size inside a package.
+#[test]
+fn resources_unknown_chunk_is_skipped_whole() {
+    check("resources-unknown-chunk.apk", &["unknown_chunk"], false);
+
+    let apk = Apk::new(fixture("resources-unknown-chunk.apk")).unwrap();
+    assert_eq!(
+        apk.get_application_label().as_deref(),
+        Some("Tiny App for CTS")
+    );
 }
 
 #[test]

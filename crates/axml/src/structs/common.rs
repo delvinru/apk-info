@@ -2,7 +2,9 @@ use std::borrow::Cow;
 use std::fmt::Write;
 
 use winnow::binary::{le_u8, le_u16, le_u32};
+use winnow::error::ContextError;
 use winnow::prelude::*;
+use winnow::token::take;
 
 use crate::ARSC;
 use crate::structs::{StringPool, system_types};
@@ -142,6 +144,38 @@ impl ResChunkHeader {
         // 4 bytes - size
         2 + 2 + 4
     }
+}
+
+/// Skips the chunk whose `first` header was just read, then every following
+/// chunk `skip` accepts. Returns how many chunks were skipped.
+///
+/// A crafted manifest or resource table has millions of garbage chunks in a
+/// row: the run is walked on a local copy of the input, which stays in
+/// registers.
+pub(crate) fn skip_run(
+    input: &mut &[u8],
+    first: &ResChunkHeader,
+    skip: impl Fn(&ResChunkHeader) -> bool,
+) -> usize {
+    let mut data = *input;
+    let _ = take::<u32, &[u8], ContextError>(first.content_size()).parse_next(&mut data);
+
+    let mut skipped = 1;
+    loop {
+        let mut next = data;
+        match ResChunkHeader::parse(&mut next) {
+            Ok(header) if skip(&header) => {
+                data = next;
+                let _ =
+                    take::<u32, &[u8], ContextError>(header.content_size()).parse_next(&mut data);
+                skipped += 1;
+            }
+            _ => break,
+        }
+    }
+
+    *input = data;
+    skipped
 }
 
 /// Type of the data value

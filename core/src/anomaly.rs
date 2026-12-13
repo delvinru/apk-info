@@ -178,7 +178,8 @@ fn res_severity(anomaly: &ResAnomaly) -> Severity {
         | ResAnomaly::TruncatedXml
         | ResAnomaly::UnclosedElements { .. }
         | ResAnomaly::NoPackages
-        | ResAnomaly::DuplicatePackageId { .. } => Severity::Suspicious,
+        | ResAnomaly::DuplicatePackageId { .. }
+        | ResAnomaly::TableTrailingBytes { .. } => Severity::Suspicious,
 
         ResAnomaly::DuplicateTypeChunk { .. } => Severity::Info,
 

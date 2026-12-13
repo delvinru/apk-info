@@ -26,7 +26,7 @@ pub(crate) fn input(bytes: &[u8]) -> Input<'_> {
 pub const MAX_PER_KIND: usize = 16;
 
 /// Number of [`ResAnomaly`] kinds.
-const KINDS: usize = 19;
+const KINDS: usize = 20;
 
 /// Collects anomalies, keeping the first [`MAX_PER_KIND`] of each kind.
 #[derive(Debug, Default)]
@@ -55,8 +55,8 @@ impl Anomalies {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ResAnomaly {
-    /// A chunk of another type where a string pool was expected, skipped
-    /// (the APKEditor `TableConfuser`).
+    /// A run of chunks of other types where a string pool was expected,
+    /// skipped whole (the APKEditor `TableConfuser`).
     StringPoolGarbageChunk { chunk_type: u16, skipped: u32 },
 
     /// The declared string count disagrees with the size of the offsets array.
@@ -116,6 +116,9 @@ pub enum ResAnomaly {
     /// A manifest inflated far beyond what any build tool produces, usually
     /// with garbage chunks to slow parsers down.
     ManifestInflated,
+
+    /// Bytes after the resource table's declared size.
+    TableTrailingBytes { len: u32 },
 }
 
 impl ResAnomaly {
@@ -141,6 +144,7 @@ impl ResAnomaly {
             ResAnomaly::TypeEntriesOutOfBounds { .. } => 16,
             ResAnomaly::DuplicateTypeChunk { .. } => 17,
             ResAnomaly::ManifestInflated => 18,
+            ResAnomaly::TableTrailingBytes { .. } => 19,
         }
     }
 
@@ -166,6 +170,7 @@ impl ResAnomaly {
             ResAnomaly::TypeEntriesOutOfBounds { .. } => "type_entries_out_of_bounds",
             ResAnomaly::DuplicateTypeChunk { .. } => "duplicate_type_chunk",
             ResAnomaly::ManifestInflated => "manifest_inflated",
+            ResAnomaly::TableTrailingBytes { .. } => "table_trailing_bytes",
         }
     }
 }
@@ -178,7 +183,7 @@ impl fmt::Display for ResAnomaly {
                 skipped,
             } => write!(
                 f,
-                "chunk of type {chunk_type:#06x} ({skipped} bytes) in place of the string pool"
+                "{skipped} bytes of garbage chunks, the first of type {chunk_type:#06x}, in place of the string pool"
             ),
             ResAnomaly::StringCountMismatch { declared, actual } => write!(
                 f,
@@ -232,6 +237,9 @@ impl fmt::Display for ResAnomaly {
             }
             ResAnomaly::ManifestInflated => {
                 write!(f, "inflated far beyond what any build tool produces")
+            }
+            ResAnomaly::TableTrailingBytes { len } => {
+                write!(f, "{len} bytes follow the resource table's declared size")
             }
         }
     }

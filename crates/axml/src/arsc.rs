@@ -2,14 +2,14 @@ use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 
 use log::warn;
-use winnow::combinator::repeat;
+use winnow::error::ErrMode;
 use winnow::prelude::*;
 
 use crate::anomaly::{self, ResAnomaly};
 use crate::errors::ARCSError;
 use crate::structs::{
-    ResTableConfig, ResTableEntry, ResTableHeader, ResTablePackage, ResourceValue,
-    ResourceValueType, StringPool,
+    ResChunkHeader, ResTableConfig, ResTableEntry, ResTableHeader, ResTablePackage,
+    ResourceHeaderType, ResourceValue, ResourceValueType, StringPool, skip_run,
 };
 
 /// Represents an Android Resource Table (ARSC) file.
@@ -37,6 +37,9 @@ impl ARSC {
             return Err(ARCSError::TooSmallError);
         }
 
+        let total = bytes.len();
+        let total_u32 = total as u32;
+
         let mut input = anomaly::input(bytes);
 
         let header = ResTableHeader::parse(&mut input.input).map_err(|_| ARCSError::HeaderError)?;
@@ -52,13 +55,58 @@ impl ARSC {
         let global_string_pool =
             StringPool::parse(&mut input).map_err(|_| ARCSError::StringPoolError)?;
 
-        let table_packages: Vec<ResTablePackage> =
-            repeat(header.package_count as usize, ResTablePackage::parse)
-                .parse_next(&mut input)
-                .map_err(|_| ARCSError::ResourceTableError)?;
+        // the declared size bounds the walk, the package count is advisory
+        let region = match header.header.size as usize {
+            size if size >= ResChunkHeader::size_of() + 4 => size.min(total),
+            _ => total,
+        };
+        // `input.len()` once the table's bytes are over
+        let table_end = total - region;
+
+        let mut table_packages: Vec<ResTablePackage> = Vec::new();
+        loop {
+            if input.len() <= table_end {
+                break;
+            }
+
+            let checkpoint = input.checkpoint();
+            let header = match ResChunkHeader::parse(&mut input.input) {
+                Ok(v) => v,
+                Err(ErrMode::Backtrack(_)) => break,
+                Err(e) => return Err(e).map_err(|_| ARCSError::ResourceTableError),
+            };
+
+            if header.type_ == ResourceHeaderType::TablePackage {
+                input.reset(&checkpoint);
+                let package = ResTablePackage::parse(&mut input)
+                    .map_err(|_| ARCSError::ResourceTableError)?;
+                table_packages.push(package);
+                continue;
+            }
+
+            let skipped = skip_run(&mut input.input, &header, |h| {
+                h.type_ != ResourceHeaderType::TablePackage
+            });
+            warn!("skipped {skipped} unknown chunks at the table level, the first: {header:?}");
+            input.state.push(ResAnomaly::UnknownChunk {
+                chunk_type: (&header.type_).into(),
+            });
+        }
+
+        if table_packages.is_empty() {
+            input.state.push(ResAnomaly::NoPackages);
+        }
 
         *bytes = input.input;
         let mut anomalies = input.state;
+
+        // data past the declared end, as aapt2 reports it
+        if let Some(len) = total_u32
+            .checked_sub(header.header.size)
+            .filter(|&len| len > 0)
+        {
+            anomalies.push(ResAnomaly::TableTrailingBytes { len });
+        }
 
         // There is often a single package, so we do a little optimization (i think)
         let mut packages = HashMap::with_capacity(table_packages.len().max(1));

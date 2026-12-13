@@ -15,7 +15,7 @@ use winnow::token::take;
 use crate::anomaly::{Input, ResAnomaly};
 use crate::structs::{
     ResChunkHeader, ResTableConfig, ResTableConfigFlags, ResourceHeaderType, ResourceValue,
-    StringPool,
+    StringPool, skip_run,
 };
 
 /// Decodes a NUL-terminated, little-endian UTF-16 byte slice into a `String`.
@@ -941,6 +941,20 @@ impl ResTableTypeEntries {
     }
 }
 
+/// Whether a chunk type belongs inside a resource package; `TablePackage` is
+/// the next package's header, where a skip run must stop.
+fn is_package_chunk(header: &ResChunkHeader) -> bool {
+    matches!(
+        header.type_,
+        ResourceHeaderType::TableTypeSpec
+            | ResourceHeaderType::TableType
+            | ResourceHeaderType::TableLibrary
+            | ResourceHeaderType::TableOverlayable
+            | ResourceHeaderType::TableOverlayablePolicy
+            | ResourceHeaderType::TableStagedAlias
+    )
+}
+
 #[derive(Debug)]
 pub struct ResTablePackage {
     pub header: ResTablePackageHeader,
@@ -954,6 +968,8 @@ pub struct ResTablePackage {
 
 impl ResTablePackage {
     pub(crate) fn parse(input: &mut Input<'_>) -> ModalResult<ResTablePackage> {
+        let start = input.len();
+
         let (package_header, type_strings, key_strings) = (
             ResTablePackageHeader::parse,
             StringPool::parse,
@@ -961,12 +977,25 @@ impl ResTablePackage {
         )
             .parse_next(input)?;
 
+        // chunks live within the package's declared size, as in aapt2
+        let consumed = start - input.len();
+        let extent = match package_header.header.size as usize {
+            size if size >= consumed => size.min(start),
+            _ => start,
+        };
+        // `input.len()` once this package's bytes are over
+        let package_end = start - extent;
+
         let mut resources: BTreeMap<ResTableConfig, HashMap<u8, ResTableTypeEntries>> =
             BTreeMap::new();
         // a run of unknown chunks is one anomaly: a crafted file has thousands
         let mut in_unknown_run = false;
 
         loop {
+            if input.len() <= package_end {
+                break;
+            }
+
             // save position before parsing header
             // requires for restoring position
             let checkpoint = input.checkpoint();
@@ -1022,7 +1051,10 @@ impl ResTablePackage {
                     let _ = ResTableStagedAlias::parse(header, &mut input.input)?;
                 }
                 _ => {
-                    warn!("got unknown header: {:?}", header);
+                    let skipped = skip_run(&mut input.input, &header, |h| {
+                        !is_package_chunk(h) && h.type_ != ResourceHeaderType::TablePackage
+                    });
+                    warn!("skipped {skipped} unknown chunks, the first: {header:?}");
                     if !in_unknown_run {
                         input.state.push(ResAnomaly::UnknownChunk {
                             chunk_type: (&header.type_).into(),

@@ -11,6 +11,7 @@ after a change and commit what it writes.
 The fixtures are unsigned: the repack drops the signing block.
 """
 
+import random
 import struct
 import zipfile
 import zlib
@@ -177,9 +178,10 @@ class Manifest:
         self.pool = StringPool(parts[0])
         self.resource_map = parts[1]
         self.nodes = parts[2:]
+        self.prefix = b""
 
     def encode(self) -> bytes:
-        body = self.pool.encode() + self.resource_map + b"".join(self.nodes)
+        body = self.prefix + self.pool.encode() + self.resource_map + b"".join(self.nodes)
         return struct.pack("<HHI", 0x0003, 8, 8 + len(body)) + body
 
     def elements(self, name: str):
@@ -210,11 +212,14 @@ class Table:
         self.pool = parts[0]
         self.packages = parts[1:]
         self.prefix = b""
+        self.gap = b""
+        self.suffix = b""
 
     def encode(self, package_count=None) -> bytes:
-        body = self.prefix + self.pool + b"".join(self.packages)
+        # the declared size covers the packages only: a suffix stays past it
+        declared = self.prefix + self.pool + self.gap + b"".join(self.packages)
         count = len(self.packages) if package_count is None else package_count
-        return struct.pack("<HHII", 0x0002, 12, 12 + len(body), count) + body
+        return struct.pack("<HHII", 0x0002, 12, 12 + len(declared), count) + declared + self.suffix
 
     @staticmethod
     def package_chunks(package: bytes | bytearray):
@@ -357,6 +362,10 @@ def manifest_fixtures(files):
         for _ in range(3):
             m.nodes.insert(0, bytearray(struct.pack("<HHI", 0xFF00, 0x10, 16) + b"\0" * 8))
 
+    def two_garbage_chunks_before_the_pool(m):
+        # a run of unknown chunks where the string pool belongs
+        m.prefix = bytearray(struct.pack("<HHI", 0x7777, 8, 16) + b"\0" * 8) * 2
+
     def map_position_chunk(m):
         # a string pool typed chunk with a 28 byte header where the resource
         # map belongs: read as a map it stops 20 bytes short of its end and
@@ -406,6 +415,7 @@ def manifest_fixtures(files):
     yield "manifest-element-trailing-bytes.apk", with_manifest(trailing_bytes)
     yield "manifest-xml-node-header-size.apk", with_manifest(node_header_size)
     yield "manifest-non-xml-chunk.apk", with_manifest(non_xml_chunk)
+    yield "manifest-two-garbage-chunks.apk", with_manifest(two_garbage_chunks_before_the_pool)
     yield "manifest-map-position-chunk.apk", with_manifest(map_position_chunk)
     yield "manifest-unknown-xml-chunk.apk", with_manifest(unknown_xml_chunk)
     yield "manifest-inflated.apk", with_manifest(inflated)
@@ -449,12 +459,38 @@ def resources_fixtures(files):
         struct.pack_into("<H", header, 2, len(header))
         t.packages[0] = Table.package(header, parts)
 
+    def trailing_garbage(t):
+        # random bytes past the table's declared end, sizes stay honest
+        t.suffix = random.Random(0xC0FFEE).randbytes(64 * 1024)
+
+    def pool_package_gap(t):
+        # an unknown chunk between the global string pool and the package
+        t.gap = bytearray(struct.pack("<HHI", 0x7777, 8, 16) + b"\0" * 8)
+
+    def package_size_lies(t):
+        # a declared size below the package header itself
+        header, parts = Table.package_chunks(t.packages[0])
+        struct.pack_into("<I", header, 4, 8)
+        t.packages[0] = bytearray(header) + b"".join(parts)
+
+    def unknown_chunk(t):
+        # an unknown chunk among the type chunks
+        header, parts = Table.package_chunks(t.packages[0])
+        i = next(i for i, p in enumerate(parts) if u16(p, 0) == 0x0201)
+        parts.insert(i, bytearray(struct.pack("<HHI", 0x7777, 8, 64) + b"\0" * 56))
+        t.packages[0] = Table.package(header, parts)
+
     yield "resources-string-pool-garbage-chunk.apk", with_table(garbage_chunk)
     yield "resources-duplicate-package-id.apk", with_table(duplicate_package)
     yield "resources-type-entries-out-of-bounds.apk", with_table(entries_out_of_bounds)
     yield "resources-duplicate-type-chunk.apk", with_table(duplicate_type)
     yield "resources-unreadable.apk", with_table(truncated)
     yield "resources-package-header-size.apk", with_table(package_header_size)
+    yield "resources-trailing-garbage.apk", with_table(trailing_garbage)
+    yield "resources-pool-package-gap.apk", with_table(pool_package_gap)
+    yield "resources-package-count-lie.apk", with_table(lambda t: None, package_count=2)
+    yield "resources-package-size-lies.apk", with_table(package_size_lies)
+    yield "resources-unknown-chunk.apk", with_table(unknown_chunk)
 
 
 def container_fixtures(files):
