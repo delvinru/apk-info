@@ -1,6 +1,7 @@
 //! The names of the enum and flag values of the framework's attributes.
 
 use std::borrow::Cow;
+use std::fmt::Write;
 
 mod table;
 
@@ -16,49 +17,58 @@ enum Kind {
 /// The values of an attribute: names with their values.
 type Values = &'static [(&'static str, u32)];
 
-/// If AndroidManifest.xml If it contains a system attribute, then it finds the value by its name.
-///
-/// Depending on the type, it will return either `enum` or `flags`.
+/// Decode a framework enum or flag set, preserving any unknown bits.
 ///
 /// See: <https://cs.android.com/android/platform/superproject/main/+/main:frameworks/base/core/res/res/values/attrs_manifest.xml>
 pub fn get_attr_value<'a>(name: &'a str, value: &'a u32) -> Option<Cow<'a, str>> {
     let (kind, items) = table::attr(name)?;
-
-    let mut attribute_value = *value;
     match kind {
         Kind::Enum => {
-            for &(item_name, item_value) in items {
-                if item_value == attribute_value {
-                    return Some(Cow::Borrowed(item_name));
+            for &(label, number) in items {
+                if number == *value {
+                    return Some(Cow::Borrowed(label));
                 }
             }
-            Some(Cow::Owned(u32::to_string(value)))
+            Some(Cow::Owned(value.to_string()))
         }
         Kind::Flag => {
-            let parts: Vec<&str> = items
-                .iter()
-                .filter_map(|&(name, val)| {
-                    if val != 0 && (val & attribute_value) == val {
-                        attribute_value ^= val;
-                        Some(name)
-                    } else {
-                        None
-                    }
-                })
-                .collect();
+            // The generated table is sorted descending, so zero can only be last.
+            if *value == 0 {
+                return items
+                    .last()
+                    .filter(|(_, mask)| *mask == 0)
+                    .map(|&(label, _)| Cow::Borrowed(label));
+            }
 
-            match parts.as_slice() {
-                [] => None,
-                [part] if attribute_value == 0 => Some(Cow::Borrowed(*part)),
-                _ => {
-                    let decoded = parts.join("|");
-                    Some(Cow::Owned(if attribute_value == 0 {
-                        decoded
-                    } else {
-                        format!("{decoded}|0x{attribute_value:08x}")
-                    }))
+            let mut remaining = *value;
+            let mut decoded = String::new();
+            for &(label, mask) in items {
+                if mask == 0 || remaining & mask != mask {
+                    continue;
+                }
+                if mask == *value {
+                    return Some(Cow::Borrowed(label));
+                }
+                if decoded.is_empty() {
+                    // Leave room for more names or the unknown-bit suffix.
+                    decoded.reserve(label.len() + 32);
+                } else {
+                    decoded.push('|');
+                }
+                decoded.push_str(label);
+                remaining &= !mask;
+                if remaining == 0 {
+                    break;
                 }
             }
+
+            if decoded.is_empty() {
+                return None;
+            }
+            if remaining != 0 {
+                write!(decoded, "|0x{remaining:08x}").expect("writing to a String cannot fail");
+            }
+            Some(Cow::Owned(decoded))
         }
     }
 }
@@ -66,6 +76,43 @@ pub fn get_attr_value<'a>(name: &'a str, value: &'a u32) -> Option<Cow<'a, str>>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zero_flags_use_the_declared_name_when_available() {
+        for (attr, expected) in [
+            ("autoLink", "none"),
+            ("direction", "left_to_right"),
+            ("displayOptions", "none"),
+            ("dreamCategory", "none"),
+            ("fadingEdge", "none"),
+            ("imeOptions", "normal"),
+            ("importantForAutofill", "auto"),
+            ("importantForContentCapture", "auto"),
+            ("inputType", "none"),
+            ("persistentDrawingCache", "none"),
+            ("protectionLevel", "normal"),
+            ("requiresFadingEdge", "none"),
+            ("resizeMode", "none"),
+            ("rotationAnimation", "rotate"),
+            ("scrollCaptureHint", "auto"),
+            ("scrollIndicators", "none"),
+            ("scrollbars", "none"),
+            ("searchKeyphraseRecognitionFlags", "none"),
+            ("showAsAction", "never"),
+            ("showDividers", "none"),
+            ("textStyle", "normal"),
+            ("uiOptions", "none"),
+            ("windowSoftInputMode", "stateUnspecified"),
+        ] {
+            assert_eq!(
+                get_attr_value(attr, &0).as_deref(),
+                Some(expected),
+                "{attr}"
+            );
+        }
+
+        assert_eq!(get_attr_value("foregroundServiceType", &0), None);
+    }
 
     #[test]
     fn flags_keep_unknown_bits_alongside_known_names() {
