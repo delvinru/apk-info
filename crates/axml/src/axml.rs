@@ -296,7 +296,16 @@ impl AXML {
                     }
                 }
                 ResourceHeaderType::XmlCdata => {
-                    let _ = XmlCData::parse(input, xml_header);
+                    let Ok(node) = XmlCData::parse(input, xml_header) else {
+                        input.state.push(ResAnomaly::TruncatedXml);
+                        break;
+                    };
+                    if depth > 0
+                        && let Some(element) = stack.last_mut()
+                        && let Some(text) = string_pool.get(node.data)
+                    {
+                        element.append_text(&text);
+                    }
                 }
                 _ => {
                     warn!("unknown header type: {:#?}", xml_header.header.type_);
@@ -545,6 +554,18 @@ mod tests {
         chunk
     }
 
+    fn cdata(index: u32) -> Vec<u8> {
+        let mut chunk = Vec::new();
+        push_u16(&mut chunk, 0x0104);
+        push_u16(&mut chunk, 0x10);
+        push_u32(&mut chunk, 28);
+        push_u32(&mut chunk, 1);
+        push_u32(&mut chunk, NONE);
+        push_u32(&mut chunk, index);
+        chunk.extend_from_slice(&[0; 8]);
+        chunk
+    }
+
     fn end(name: u32) -> Vec<u8> {
         let mut chunk = Vec::new();
         push_u16(&mut chunk, 0x0103);
@@ -620,6 +641,63 @@ mod tests {
         push_u32(&mut doc, 8 + body.len() as u32);
         doc.extend_from_slice(&body);
         doc
+    }
+
+    #[test]
+    fn nfc_tech_filter_preserves_cdata() {
+        let mut nodes = vec![start(3, &[])];
+        for index in 0..3 {
+            nodes.extend([start(4, &[]), start(5, &[]), cdata(index), end(5), end(4)]);
+        }
+        nodes.push(end(3));
+        let doc = document(
+            &[
+                "android.nfc.tech.IsoDep",
+                "android.nfc.tech.NfcA",
+                "android.nfc.tech.NfcB",
+                "resources",
+                "tech-list",
+                "tech",
+            ],
+            &nodes,
+        );
+        let xml = AXML::new(&mut &doc[..], None).unwrap().get_xml_string();
+        let techs: Vec<_> = xml
+            .lines()
+            .map(str::trim)
+            .filter(|s| s.starts_with("<tech>"))
+            .collect();
+        assert_eq!(
+            techs,
+            [
+                "<tech>android.nfc.tech.IsoDep</tech>",
+                "<tech>android.nfc.tech.NfcA</tech>",
+                "<tech>android.nfc.tech.NfcB</tech>",
+            ]
+        );
+    }
+
+    #[test]
+    fn cdata_preserves_order_and_skips_invalid_indices() {
+        let doc = document(
+            &["resources", "item", "b", "A & ", "<B>", " end"],
+            &[
+                start(0, &[]),
+                start(1, &[]),
+                cdata(3),
+                cdata(99),
+                cdata(4),
+                start(2, &[]),
+                end(2),
+                cdata(5),
+                end(1),
+                end(0),
+                cdata(3),
+            ],
+        );
+        let xml = AXML::new(&mut &doc[..], None).unwrap().get_xml_string();
+        assert!(xml.contains("<item>A &amp; &lt;B&gt;<b/> end</item>"));
+        assert_eq!(xml.matches("A &amp;").count(), 1);
     }
 
     #[test]

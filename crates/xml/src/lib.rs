@@ -356,7 +356,8 @@ fn write_entity(
 pub struct Element {
     name: String,
     attributes: Vec<Attribute>,
-    text: Option<String>,
+    // Each run records how many child elements precede it.
+    text: Vec<(usize, String)>,
     childrens: Vec<Element>,
 }
 
@@ -448,7 +449,20 @@ impl Element {
     /// ```
     pub fn set_text(&mut self, text: &str) {
         if self.childrens.is_empty() {
-            self.text = Some(text.to_owned());
+            self.text.clear();
+            self.append_text(text);
+        }
+    }
+
+    /// Appends character data after the last child, joining adjacent text runs.
+    pub fn append_text(&mut self, text: &str) {
+        let position = self.childrens.len();
+        if let Some((index, previous)) = self.text.last_mut()
+            && *index == position
+        {
+            previous.push_str(text);
+        } else {
+            self.text.push((position, text.to_owned()));
         }
     }
 
@@ -463,7 +477,6 @@ impl Element {
     /// ```
     #[inline]
     pub fn append_child(&mut self, child: Element) {
-        self.text = None;
         self.childrens.push(child);
     }
 
@@ -568,52 +581,60 @@ impl Element {
         indent: usize,
         palette: &Palette,
     ) -> std::fmt::Result {
-        write_indent(f, indent)?;
         write_tag(f, palette, "<", &self.name)?;
+        self.fmt_attributes(f, indent, palette)?;
 
-        match self.attributes.len() {
-            0 => {}
-            1 => {
-                f.write_char(' ')?;
-                self.attributes[0].fmt_painted(f, palette)?;
-            }
-            n => {
-                let child_indent = indent + 1;
-                f.write_char('\n')?;
-                write_indent(f, child_indent)?;
-                for (idx, attr) in self.attributes.iter().enumerate() {
-                    attr.fmt_painted(f, palette)?;
-                    if idx + 1 != n {
-                        f.write_char('\n')?;
-                        write_indent(f, child_indent)?;
-                    }
-                }
-            }
+        if self.childrens.is_empty() && self.text.is_empty() {
+            return paint(f, palette.punctuation, "/>", palette);
         }
 
-        if self.childrens.is_empty() {
-            match self.text.as_deref() {
-                Some(text) => {
-                    paint(f, palette.punctuation, ">", palette)?;
-                    write_text(f, text, palette)?;
-                    write_tag(f, palette, "</", &self.name)?;
-                    paint(f, palette.punctuation, ">", palette)?;
-                }
-                None => {
-                    paint(f, palette.punctuation, "/>", palette)?;
-                }
+        paint(f, palette.punctuation, ">", palette)?;
+        self.fmt_content(f, indent, palette)?;
+        write_tag(f, palette, "</", &self.name)?;
+        paint(f, palette.punctuation, ">", palette)
+    }
+
+    fn fmt_attributes(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        indent: usize,
+        palette: &Palette,
+    ) -> std::fmt::Result {
+        let multiline = self.attributes.len() > 1;
+        for attr in &self.attributes {
+            if multiline {
+                f.write_char('\n')?;
+                write_indent(f, indent + 1)?;
+            } else {
+                f.write_char(' ')?;
             }
-            f.write_char('\n')?;
-        } else {
-            paint(f, palette.punctuation, ">", palette)?;
-            f.write_char('\n')?;
-            for child in &self.childrens {
-                child.fmt_with_indent(f, indent + 1, palette)?;
+            attr.fmt_painted(f, palette)?;
+        }
+        Ok(())
+    }
+
+    fn fmt_content(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        indent: usize,
+        palette: &Palette,
+    ) -> std::fmt::Result {
+        let multiline = self.text.is_empty();
+        let mut runs = self.text.iter().peekable();
+        for (index, child) in self.childrens.iter().enumerate() {
+            if multiline {
+                f.write_char('\n')?;
+                write_indent(f, indent + 1)?;
+            } else if let Some((_, text)) = runs.next_if(|(position, _)| *position == index) {
+                write_text(f, text, palette)?;
             }
+            child.fmt_with_indent(f, indent + 1, palette)?;
+        }
+        if multiline {
+            f.write_char('\n')?;
             write_indent(f, indent)?;
-            write_tag(f, palette, "</", &self.name)?;
-            paint(f, palette.punctuation, ">", palette)?;
-            f.write_char('\n')?;
+        } else if let Some((_, text)) = runs.next() {
+            write_text(f, text, palette)?;
         }
         Ok(())
     }
@@ -633,7 +654,8 @@ impl Element {
         f.write_char('\n')?;
 
         // pretty print
-        self.fmt_with_indent(f, 0, palette)
+        self.fmt_with_indent(f, 0, palette)?;
+        f.write_char('\n')
     }
 }
 
@@ -722,6 +744,19 @@ mod tests {
         }
         out.push_str(rest);
         out
+    }
+
+    #[test]
+    fn mixed_content_keeps_text_between_children() {
+        let mut root = Element::new("p");
+        root.append_child(Element::new("a"));
+        root.append_text(" & ");
+        root.append_child(Element::new("b"));
+        root.append_child(Element::new("c"));
+        root.append_text("!");
+
+        assert!(root.to_string().ends_with("<p><a/> &amp; <b/><c/>!</p>\n"));
+        assert_eq!(strip_ansi(&root.colored().to_string()), root.to_string());
     }
 
     #[test]
