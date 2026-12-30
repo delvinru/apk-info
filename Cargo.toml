@@ -1,5 +1,5 @@
 [workspace.package]
-version = "1.1.1"
+version = "1.1.2"
 authors = ["Alexey <delvinru@gmail.com>"]
 description = "Fast, malware-robust parser for Android apk/xapk/apkm/apks files"
 edition = "2024"
@@ -23,10 +23,10 @@ members = [
 
 [workspace.dependencies]
 # internal
-apk-info = { path = "core", version = "1.1.1" }
-apk-info-axml = { path = "crates/axml", version = "1.1.1" }
-apk-info-xml = { path = "crates/xml", version = "1.1.1" }
-apk-info-zip = { path = "crates/zip", version = "1.1.1" }
+apk-info = { path = "core", version = "1.1.2" }
+apk-info-axml = { path = "crates/axml", version = "1.1.2" }
+apk-info-xml = { path = "crates/xml", version = "1.1.2" }
+apk-info-zip = { path = "crates/zip", version = "1.1.2" }
 
 # external
 anyhow = "1.0.105"
@@ -34,7 +34,7 @@ ahash = "0.8.17"
 bitflags = "2.13.2"
 clap = { version = "4.6.10", features = ["derive"] }
 clap_complete = "4.6.12"
-cms = "0.3.0-rc.2"
+cms = { version = "0.3.0-rc.2", default-features = false }
 colored = "3.1.1"
 crc32fast = "1.5.6"
 env_logger = { version = "0.11.13", default-features = false, features = [
@@ -56,7 +56,7 @@ sha2 = "0.11.3"
 thiserror = "2.0.21"
 walkdir = "3.1.1"
 winnow = { version = "1.0.5", features = ["binary"] }
-x509-cert = "0.3.1"
+x509-cert = { version = "0.3.1", default-features = false, features = ["std"] }
 
 [profile.release]
 codegen-units = 1

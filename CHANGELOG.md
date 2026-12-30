@@ -7,20 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-31
+
+### Breaking changes
+
+- Python's `APK.get_libraries()` now returns a `list[str]` in manifest declaration order. Use `set(apk.get_libraries())` to restore the previous `set[str]` behavior.
+
 ### Added
 
-- Read Tencent Player Network, ByteDance distribution, and Pinduoduo metadata from the APK Signing Block.
-- `manifest_inflated` anomaly: an `AndroidManifest.xml` larger than any build tool produces (protectors inflate them to 50+ MB) is rated tampered.
-- `table_trailing_bytes` anomaly: data appended past the `resources.arsc` declared size, reported once as aapt2 does, instead of being walked chunk by chunk.
+- The CLI, Rust library, and Python bindings now expose Tencent Player Network, ByteDance, and Pinduoduo distribution metadata from the APK Signing Block.
+- The `manifest_inflated` anomaly flags an `AndroidManifest.xml` of 8 MiB or more as tampered.
+- The `table_trailing_bytes` anomaly reports data beyond the declared size of `resources.arsc` once per table.
+- Rust's `Element::append_text()` appends text after the last child element.
+
+### Changed
+
+- Updated Android framework resources to `android-17.0.0_r2`.
+- Reduced allocations when decoding manifest attributes.
+- CLI warnings now omit timestamps and retain the log level and module path. Disabling unused `env_logger` features also removed the `jiff` dependency.
 
 ### Fixed
 
-- Application labels stayed as raw references (`@7f0d001c`) on APKs whose `resources.arsc` carries garbage past its declared size, while aapt2 resolved them: a resource package is now parsed within its declared size, as in aapt2 and androidfw, so the appended bytes no longer abort the whole table.
-- Parsing such a table logged one warning per 8 bytes of the trailing garbage (19,734 for one sample); unknown chunks inside a package are now skipped by their declared size, one warning per run.
-- A resource table whose declared package count lies upward, or that carries an unknown chunk between the global string pool and a package, dropped the whole table while aapt2, androguard and Android 14 installed the APK: the table is now walked chunk by chunk within its declared size, the package count is advisory as in androidfw.
-- Two or more garbage chunks in a row where a string pool belongs (manifest or resource table) killed the whole document; the run is now skipped whole, as aapt2 and Android 14 do.
-- A type chunk's config declaring a size it doesn't have (zero, or past the chunk) shifted the entry index array: labels resolved to garbage values or the whole table dropped, while aapt2 read them correctly. The config size is now clamped to the chunk's space and the index array starts at the chunk's header size.
-- Manifests with a non-resource-map chunk right after the string pool (a duplicate string pool is a common protector trick) failed with "missing root node in XML tree" while aapt2 parsed them: the resource map is now optional and type-checked, as in aapt2, and a chunk of the reserved type 0x017f is skipped by its declared size instead of leaving the parser inside its body.
+- Binary XML decoding now preserves CDATA and keeps text in its original order around child elements.
+- Manifest attributes now decode enums only from numeric values. Flags retain unknown bits alongside known names and display the declared name for zero when available.
+- Application labels now resolve correctly when `resources.arsc` contains trailing data or a type chunk declares a zero or oversized configuration.
+- Resource parsing now tolerates inflated package counts and unknown chunks between the global string pool and a package. Consecutive unknown chunks inside a package produce a single warning.
+- Manifest and resource parsers now skip consecutive invalid chunks before a string pool.
+- Manifests without a resource map or with unexpected XML chunks after the string pool no longer fail with `missing root node in XML tree`.
 
 ## [1.1.1] - 2026-11-05
 
@@ -31,7 +44,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `env_logger` no longer pulls its default features: the datetime formatting crate (`jiff`) is gone from the build, and warning lines no longer carry a timestamp prefix (the level and module path remain). Two crates fewer in the tree, the release binary is ~21 KB smaller.
 - Half the peak memory on a manifest or resource table with a garbage-padded string pool: a 537 MB manifest takes 544 MB instead of 1.08 GB.
 - `extract --resources` is 1.6–2.2× faster on large apps: each `res/values*` file is written in one call.
 - Faster parsing of manifests and resource tables: attribute names are decoded once per document, and empty entries are skipped.
@@ -257,7 +269,8 @@ Initial release of `apk-info`, a full-featured APK parser.
 - Python bindings.
 - Fuzzing targets.
 
-[Unreleased]: https://github.com/delvinru/apk-info/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/delvinru/apk-info/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/delvinru/apk-info/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/delvinru/apk-info/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/delvinru/apk-info/compare/v1.0.13...v1.1.0
 [1.0.13]: https://github.com/delvinru/apk-info/compare/v1.0.12...v1.0.13
